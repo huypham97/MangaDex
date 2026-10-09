@@ -1,3 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MangaDex</string>
+    <string name="app_name">MangaDex Comic</string>
+
+    <!--
+      Actions dùng chung. action_back / action_cancel / action_retry là nội dung thật của control (được
+      đặt làm contentDescription hoặc nhãn nút), không phải văn bản trang trí.
+    -->
+    <string name="action_back">Quay lại</string>
+    <string name="action_cancel">Huỷ</string>
+    <string name="action_retry">Thử lại</string>
+
+    <!-- Bottom tab (ARCHITECTURE.md §1.4) -->
+    <string name="tab_home">Trang chủ</string>
+    <string name="tab_library">Tủ truyện</string>
+    <string name="tab_profile">Cá nhân</string>
+
+    <!--
+      Trang chủ (PBI-08): mới chỉ có app bar + trạng thái rỗng. Nội dung thật (banner, "Truyện mới cập
+      nhật", bảng xếp hạng) chưa có đặc tả nên không dựng trước, và cũng không gọi API nào.
+    -->
+    <string name="home_title">Trang chủ</string>
+    <string name="home_placeholder_title">Trang chủ đang được hoàn thiện</string>
+    <string name="home_placeholder_message">Phần nội dung truyện (PBI-08) sẽ được bổ sung sau. Hiện tại ứng dụng đã có đầy đủ luồng đăng nhập.</string>
+
+    <!-- Tủ truyện (PBI-15): cùng lý do. -->
+    <string name="library_title">Tủ truyện</string>
+    <string name="library_placeholder_title">Tủ truyện đang được hoàn thiện</string>
+    <string name="library_placeholder_message">Danh sách truyện theo dõi và lịch sử đọc (PBI-15) sẽ được bổ sung sau.</string>
+
+    <!--
+      Lỗi: AppError -> ErrorText, xem core/designsystem/ErrorText.kt. Không câu nào lộ chi tiết kỹ thuật
+      cho người dùng cuối. Hai ngoại lệ: error_http (server trả mã lạ, không có errors[] để hiển thị) và
+      ClientConfig.message - câu đó do chính bản build thiếu cấu hình sinh ra nên cần cho người vận hành.
+      Khi server có errors[].title/detail thì ErrorText.Raw hiển thị nguyên văn, không rơi về các câu này
+      (PBI §8: "không tự đặt mã lỗi/message").
+    -->
+    <string name="error_network">Không có kết nối mạng. Vui lòng kiểm tra đường truyền và thử lại.</string>
+    <string name="error_timeout">Máy chủ phản hồi quá chậm. Vui lòng thử lại.</string>
+    <string name="error_invalid_credentials">Tên đăng nhập hoặc mật khẩu không đúng.</string>
+    <string name="error_unauthorized">Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.</string>
+    <string name="error_session_expired">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</string>
+    <string name="error_client_config">Ứng dụng chưa được cấu hình đăng nhập. Vui lòng liên hệ bộ phận kỹ thuật.</string>
+    <string name="error_http">Máy chủ trả về lỗi %1$s. Vui lòng thử lại.</string>
+    <string name="error_serialization">Dữ liệu máy chủ trả về không đúng định dạng.</string>
+    <string name="error_unknown">Đã xảy ra lỗi không xác định. Vui lòng thử lại.</string>
+
+    <!--
+      Login (PBI-01 / PBI-04). Đúng 2 trường: username + password. Không có "Đăng ký ngay", không có
+      "Quên mật khẩu?" và không có 4 icon mạng xã hội (câu trả lời D).
+    -->
+    <string name="login_subtitle">Đăng nhập để theo dõi truyện và đồng bộ tủ truyện của bạn.</string>
+    <string name="login_username_placeholder">Tên đăng nhập</string>
+    <string name="login_username_clear">Xoá tên đăng nhập</string>
+    <string name="login_password_placeholder">Mật khẩu</string>
+    <string name="login_password_show">Hiện mật khẩu</string>
+    <string name="login_password_hide">Ẩn mật khẩu</string>
+    <string name="login_submit">Đăng nhập</string>
+
+    <!--
+      Kiểm tra dữ liệu ngay trên máy. Chỉ còn kiểm tra rỗng: PBI-01 §6 nói rõ "Không áp độ dài phía
+      client (các giới hạn 8-1024 / 1-64 thuộc schema Login đã deprecated, không còn là nguồn sự thật)".
+      Không có quy tắc độ mạnh mật khẩu vì server không yêu cầu.
+    -->
+    <string name="login_error_username_required">Vui lòng nhập tên đăng nhập</string>
+    <string name="login_error_password_required">Vui lòng nhập mật khẩu</string>
+
+    <!-- Màn Yêu cầu đăng nhập / Gate (PBI-20) -->
+    <string name="auth_gate_title">Bạn cần đăng nhập</string>
+    <string name="auth_gate_message">Đăng nhập để sử dụng tính năng này.</string>
+    <string name="auth_gate_action">Đăng nhập</string>
+
+    <!-- Cá nhân (PBI-06) + Đăng xuất (PBI-07) -->
+    <string name="profile_title">Cá nhân</string>
+    <string name="profile_error_title">Không tải được thông tin tài khoản</string>
+    <string name="profile_account_section">Thông tin tài khoản</string>
+    <string name="profile_username_label">Tên đăng nhập</string>
+    <string name="profile_logout">Đăng xuất</string>
+    <string name="logout_dialog_title">Đăng xuất</string>
+    <string name="logout_dialog_message">Bạn có chắc muốn đăng xuất khỏi MangaDex Comic? Dữ liệu tủ truyện lưu trên máy sẽ bị xoá.</string>
+    <string name="logout_dialog_confirm">Đăng xuất</string>
 </resources>
