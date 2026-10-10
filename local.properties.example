@@ -1,0 +1,4 @@
+# Sao chép thành local.properties (KHÔNG commit). Personal Client của MangaDex (hướng P1).
+sdk.dir=/path/to/Android/sdk
+OAUTH_CLIENT_ID=personal-client-xxxx
+OAUTH_CLIENT_SECRET=xxxx

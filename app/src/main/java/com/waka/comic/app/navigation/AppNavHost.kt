@@ -1,0 +1,69 @@
+package com.waka.comic.app.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
+import com.waka.comic.R
+import com.waka.comic.core.session.AuthState
+import com.waka.comic.feature.auth.presentation.login.LoginRoute
+
+/**
+ * NavHost gốc: `Main` (Bottom Tab), `Login` và các route full-screen (Detail/Browse/Search, hiện là placeholder).
+ *
+ * - R6: Login được đẩy lên trên tab đang mở; đăng nhập thành công hoặc đóng → `popBackStack()` về đúng tab đó
+ *   (AuthGate của tab tự hiển thị nội dung mở khoá vì `authState` đã đổi).
+ * - R7: logout xảy ra ngay trong tab Cá nhân; `authState` → LoggedOut nên AuthGate hiện màn Yêu cầu đăng nhập,
+ *   không cần điều hướng.
+ * [CẦN CHỐT: R6 và R7 là đề xuất, chưa được PO xác nhận.]
+ */
+@Composable
+fun AppNavHost(
+    navController: NavHostController,
+    authState: AuthState,
+    modifier: Modifier = Modifier,
+) {
+    NavHost(navController = navController, startDestination = Main, modifier = modifier) {
+        composable<Main> {
+            MainShell(
+                authState = authState,
+                onNavigateToLogin = {
+                    // launchSingleTop: bấm nhiều lần chỉ mở một Login Screen (PBI-20).
+                    navController.navigate(Login) { launchSingleTop = true }
+                },
+                // Home không tự navigate: các màn full-screen mở trên NavHost gốc nên không có BottomBar.
+                onMangaClick = { id -> navController.navigate(DetailRoute(id)) },
+                onShowAll = { category -> navController.navigate(BrowseRoute(category.name)) },
+                onSearch = { navController.navigate(SearchRoute) { launchSingleTop = true } },
+            )
+        }
+        composable<DetailRoute> { entry ->
+            PlaceholderRouteScreen(
+                textRes = R.string.placeholder_detail,
+                detail = entry.toRoute<DetailRoute>().mangaId,
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable<BrowseRoute> { entry ->
+            PlaceholderRouteScreen(
+                textRes = R.string.placeholder_browse,
+                detail = entry.toRoute<BrowseRoute>().category,
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable<SearchRoute> {
+            PlaceholderRouteScreen(
+                textRes = R.string.placeholder_search,
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable<Login> {
+            LoginRoute(
+                onClose = { navController.popBackStack() },
+                onLoginSuccess = { navController.popBackStack() },
+            )
+        }
+    }
+}
