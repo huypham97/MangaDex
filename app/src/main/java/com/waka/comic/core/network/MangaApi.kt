@@ -1,7 +1,11 @@
 package com.waka.comic.core.network
 
+import com.waka.comic.core.network.dto.ChapterFeedResponseDto
+import com.waka.comic.core.network.dto.MangaEntityResponseDto
 import com.waka.comic.core.network.dto.MangaListResponseDto
+import com.waka.comic.core.network.dto.StatisticsResponseDto
 import retrofit2.http.GET
+import retrofit2.http.Path
 import retrofit2.http.Query
 
 /** Luôn truyền tường minh (D10): API mặc định cả `erotica`. */
@@ -28,4 +32,25 @@ interface MangaApi {
         @Query("order[followedCount]") orderFollowedCount: String? = null,
         @Query("order[rating]") orderRating: String? = null,
     ): MangaListResponseDto
+
+    /** `GET /manga/{id}`: chi tiết một truyện (kèm bìa và tác giả). */
+    @GET("manga/{id}")
+    suspend fun getManga(
+        @Path("id") id: String,
+        @Query("includes[]") includes: List<String> = CoverAndAuthor,
+    ): MangaEntityResponseDto
+
+    /** `GET /statistics/manga/{uuid}`: public (D1), dùng được khi chưa đăng nhập. */
+    @GET("statistics/manga/{uuid}")
+    suspend fun getStatistics(@Path("uuid") uuid: String): StatisticsResponseDto
+
+    /** `GET /manga/{id}/feed`: chỉ lấy `total` (limit nhỏ) để đếm số chương. [translatedLanguage] null → mọi ngôn ngữ. */
+    @GET("manga/{id}/feed")
+    suspend fun getFeed(
+        @Path("id") id: String,
+        @Query("limit") limit: Int = 1,
+        @Query("translatedLanguage[]") translatedLanguage: List<String>? = null,
+        @Query("contentRating[]") contentRating: List<String> = SafeContentRatings,
+        @Query("order[chapter]") orderChapter: String = "desc",
+    ): ChapterFeedResponseDto
 }

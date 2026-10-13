@@ -1,0 +1,289 @@
+package com.waka.comic.feature.detail.presentation
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.waka.comic.R
+import com.waka.comic.core.common.UiState
+import com.waka.comic.core.designsystem.component.AsyncContent
+import com.waka.comic.core.designsystem.theme.WakaHomeAccent
+import com.waka.comic.core.designsystem.theme.WakaHomeBackground
+import com.waka.comic.core.designsystem.theme.WakaHomePanel
+import com.waka.comic.core.designsystem.theme.WakaTheme
+import com.waka.comic.core.model.AuthorRef
+import com.waka.comic.core.model.MangaStatus
+import com.waka.comic.feature.detail.domain.model.MangaStats
+import com.waka.comic.feature.detail.presentation.components.ActionButtons
+import com.waka.comic.feature.detail.presentation.components.DetailHeader
+import com.waka.comic.feature.detail.presentation.components.DetailSkeleton
+import com.waka.comic.feature.detail.presentation.components.DetailTopBar
+import com.waka.comic.feature.detail.presentation.components.DetailTopBarHeight
+import com.waka.comic.feature.detail.presentation.components.ExpandableDescription
+import com.waka.comic.feature.detail.presentation.components.InfoRow
+import com.waka.comic.feature.detail.presentation.components.StatsRow
+import com.waka.comic.feature.detail.presentation.components.TagRow
+import com.waka.comic.feature.detail.presentation.model.MangaDetailUi
+
+/** Cuộn quá khoảng này thì thanh trên đạt độ đậm tối đa. */
+private val TopBarFadeDistance = 240.dp
+private val PanelShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+
+/**
+ * Màn Chi tiết full-screen: `Scaffold` riêng, KHÔNG có BottomBar (D12, D13). Thanh trên là lớp nổi phủ lên nội dung
+ * nên `Scaffold` không dùng `topBar`; inset được tự xử lý để nền bìa tràn lên dưới status bar.
+ */
+@Composable
+fun DetailScreen(
+    uiState: DetailUiState,
+    onBack: () -> Unit,
+    onReadFirstChapter: () -> Unit,
+    onReadLatestChapter: () -> Unit,
+    onRetryManga: () -> Unit,
+    onRetryStats: () -> Unit,
+    onRetryChapters: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val listState = rememberLazyListState()
+    val fadePx = with(LocalDensity.current) { TopBarFadeDistance.toPx() }
+    val topBarProgress by remember(listState, fadePx) {
+        derivedStateOf {
+            if (listState.firstVisibleItemIndex > 0) 1f
+            else (listState.firstVisibleItemScrollOffset / fadePx).coerceIn(0f, 1f)
+        }
+    }
+    val title = (uiState.mangaState as? UiState.Content)?.data?.title.orEmpty()
+
+    Scaffold(
+        modifier = modifier,
+        containerColor = WakaHomeBackground,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+    ) { innerPadding ->
+        Box(Modifier.padding(innerPadding)) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = WindowInsets.navigationBars.asPaddingValues(),
+            ) {
+                item(key = "manga") {
+                    AsyncContent(
+                        state = uiState.mangaState,
+                        onRetry = onRetryManga,
+                        modifier = Modifier.padding(top = DetailTopBarHeightWithInset()),
+                        loading = { DetailSkeleton() },
+                    ) { manga ->
+                        MangaContent(
+                            manga = manga,
+                            uiState = uiState,
+                            onReadFirstChapter = onReadFirstChapter,
+                            onReadLatestChapter = onReadLatestChapter,
+                            onRetryStats = onRetryStats,
+                            onRetryChapters = onRetryChapters,
+                        )
+                    }
+                }
+            }
+            DetailTopBar(
+                title = title,
+                progress = { topBarProgress },
+                onBack = onBack,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+        }
+    }
+}
+
+/** Khối lỗi nằm dưới thanh trên (khối lỗi không có header chừa chỗ sẵn). */
+@Composable
+private fun DetailTopBarHeightWithInset() =
+    DetailTopBarHeight + WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
+@Composable
+fun MangaContent(
+    manga: MangaDetailUi,
+    uiState: DetailUiState,
+    onReadFirstChapter: () -> Unit,
+    onReadLatestChapter: () -> Unit,
+    onRetryStats: () -> Unit,
+    onRetryChapters: () -> Unit,
+) {
+    Column {
+        DetailHeader(manga = manga)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(PanelShape)
+                .background(WakaHomePanel),
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                ActionButtons(
+                    onReadFirst = onReadFirstChapter,
+                    onReadLatest = onReadLatestChapter,
+                    enabled = false,
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (manga.authors.isNotEmpty()) {
+                        InfoRow(
+                            icon = Icons.Outlined.PersonOutline,
+                            label = stringResource(R.string.detail_author),
+                            value = manga.authors.joinToString { it.name },
+                        )
+                    }
+                    manga.status?.let { status ->
+                        InfoRow(
+                            icon = Icons.Outlined.Info,
+                            label = stringResource(R.string.detail_status),
+                            value = status.toDisplayText(),
+                        )
+                    }
+                    StatsRow(state = uiState.statsState, onRetry = onRetryStats)
+                }
+                TagRow(tags = manga.tags)
+            }
+            if (!manga.description.isNullOrBlank()) {
+                SectionDivider()
+                ExpandableDescription(
+                    description = manga.description,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+            SectionDivider()
+            ChapterSection(
+                chaptersState = uiState.chaptersState,
+                lastChapter = manga.lastChapter,
+                onRetryChapters = onRetryChapters,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SectionDivider() {
+    HorizontalDivider(thickness = 6.dp, color = WakaHomeBackground)
+}
+
+/**
+ * Phần "Danh sách đọc": ở bước này chỉ có tab (một tab, D4) và dòng "Đã ra X/Y chương".
+ * [CẦN CHỐT: danh sách chương, sắp xếp "Mới nhất" và nút mở Reader thuộc Step 1.3/1.4.]
+ */
+@Composable
+private fun ChapterSection(
+    chaptersState: UiState<Int>,
+    lastChapter: String?,
+    onRetryChapters: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = stringResource(R.string.detail_tab_chapters),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = WakaHomeAccent,
+                )
+                Box(
+                    Modifier
+                        .padding(top = 8.dp)
+                        .fillMaxWidth(0.2f)
+                        .height(2.dp)
+                        .background(WakaHomeAccent)
+                )
+            }
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        AsyncContent(
+            state = chaptersState,
+            onRetry = onRetryChapters,
+            loading = {
+                Box(Modifier
+                    .fillMaxWidth()
+                    .height(48.dp))
+            },
+        ) { count ->
+            Text(
+                text = if (lastChapter != null) {
+                    stringResource(R.string.detail_chapters_count, count, lastChapter)
+                } else {
+                    stringResource(R.string.detail_chapters_count_unknown, count)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+fun DetailScreenPreview() {
+    WakaTheme {
+        DetailScreen(
+            uiState = DetailUiState(
+                mangaState = UiState.Content(
+                    MangaDetailUi(
+                        id = "1",
+                        title = "One Piece",
+                        description = "Gol D. Roger was known as the 'Pirate King'...",
+                        status = MangaStatus.ONGOING,
+                        tags = listOf("Action", "Adventure", "Comedy"),
+                        authors = listOf(AuthorRef(id = "1", name = "Eiichiro Oda")),
+                        coverUrl = "https://example.com/cover.jpg",
+                        lastChapter = "1110",
+                    )
+                ),
+                statsState = UiState.Content(
+                    MangaStats(
+                        follows = 12500,
+                        ratingAverage = 9.2,
+                    )
+                ),
+                chaptersState = UiState.Content(1110),
+            ),
+            onBack = {},
+            onReadFirstChapter = {},
+            onReadLatestChapter = {},
+            onRetryManga = {},
+            onRetryStats = {},
+            onRetryChapters = {},
+        )
+    }
+}

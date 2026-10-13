@@ -55,3 +55,14 @@ val WakaHomeGradientTop = Color(0xFF422E1D)
 
 /** Accent cam của Trang chủ ("Tất cả", chấm chỉ báo banner). Khác [WakaAccent] xanh ngọc của Login. */
 val WakaHomeAccent = Color(0xFFFFB340)
+
+/*
+ * Màu riêng của màn Chi tiết truyện, đo từ ảnh "Chi tiết 1" (MangaDex.zip).
+ */
+
+/** Gradient ngang của nút "ĐỌC TỪ ĐẦU"/"ĐỌC MỚI NHẤT": vàng → cam. */
+val WakaDetailButtonStart = Color(0xFFFFC83D)
+val WakaDetailButtonEnd = Color(0xFFFF9A1F)
+
+/** Chữ tối trên nút gradient cam. */
+val WakaDetailButtonText = Color(0xFF1C1C1E)

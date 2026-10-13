@@ -29,6 +29,23 @@ data class MangaAttributesDto(
     val title: Map<String, String> = emptyMap(),
     val altTitles: List<Map<String, String>> = emptyList(),
     val originalLanguage: String? = null,
+    val description: Map<String, String> = emptyMap(),
+    val status: String? = null,
+    val lastChapter: String? = null,
+    val tags: List<TagDto> = emptyList(),
+)
+
+@Serializable
+data class TagDto(
+    val id: String,
+    val attributes: TagAttributesDto = TagAttributesDto(),
+)
+
+/** [group]: `genre` / `theme` / `format` / `content`. */
+@Serializable
+data class TagAttributesDto(
+    val name: Map<String, String> = emptyMap(),
+    val group: String? = null,
 )
 
 /**

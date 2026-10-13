@@ -9,6 +9,7 @@ import androidx.navigation.toRoute
 import com.waka.comic.R
 import com.waka.comic.core.session.AuthState
 import com.waka.comic.feature.auth.presentation.login.LoginRoute
+import com.waka.comic.feature.detail.presentation.DetailRouteScreen
 
 /**
  * NavHost gốc: `Main` (Bottom Tab), `Login` và các route full-screen (Detail/Browse/Search, hiện là placeholder).
@@ -39,12 +40,8 @@ fun AppNavHost(
                 onSearch = { navController.navigate(SearchRoute) { launchSingleTop = true } },
             )
         }
-        composable<DetailRoute> { entry ->
-            PlaceholderRouteScreen(
-                textRes = R.string.placeholder_detail,
-                detail = entry.toRoute<DetailRoute>().mangaId,
-                onBack = { navController.popBackStack() },
-            )
+        composable<DetailRoute> {
+            DetailRouteScreen(onBack = { navController.popBackStack() })
         }
         composable<BrowseRoute> { entry ->
             PlaceholderRouteScreen(

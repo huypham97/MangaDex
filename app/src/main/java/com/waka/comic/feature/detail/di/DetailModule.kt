@@ -1,0 +1,15 @@
+package com.waka.comic.feature.detail.di
+
+import com.waka.comic.feature.detail.data.DetailRepositoryImpl
+import com.waka.comic.feature.detail.domain.repository.DetailRepository
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class DetailModule {
+    @Binds
+    abstract fun bindDetailRepository(impl: DetailRepositoryImpl): DetailRepository
+}

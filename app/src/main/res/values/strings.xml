@@ -64,4 +64,22 @@
     <!-- Chung -->
     <string name="common_cancel">Hủy</string>
     <string name="common_retry">Thử lại</string>
+
+    <!-- Chi tiết truyện -->
+    <string name="detail_author">Tác giả</string>
+    <string name="detail_status">Tình trạng</string>
+    <string name="detail_follows">Theo dõi</string>
+    <string name="detail_rating">Đánh giá</string>
+    <string name="detail_description_title">Nội dung truyện</string>
+    <string name="detail_read_first">ĐỌC TỪ ĐẦU</string>
+    <string name="detail_read_latest">ĐỌC MỚI NHẤT</string>
+    <string name="detail_tab_chapters">Danh sách đọc</string>
+    <string name="detail_chapters_count">Đã ra %1$d/%2$s chương</string>
+    <string name="detail_chapters_count_unknown">Đã ra %1$d chương</string>
+    <string name="detail_expand_cd">Xem thêm</string>
+    <string name="detail_collapse_cd">Thu gọn</string>
+    <string name="manga_status_ongoing">Truyện vẫn tiếp tục ra chap mới</string>
+    <string name="manga_status_completed">Đã hoàn thành</string>
+    <string name="manga_status_hiatus">Tạm ngưng</string>
+    <string name="manga_status_cancelled">Đã hủy</string>
 </resources>
