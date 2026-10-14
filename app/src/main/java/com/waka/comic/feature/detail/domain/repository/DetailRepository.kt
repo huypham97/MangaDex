@@ -9,7 +9,4 @@ interface DetailRepository {
     suspend fun getManga(mangaId: String): Resource<MangaDetail>
 
     suspend fun getStats(mangaId: String): Resource<MangaStats>
-
-    /** Tổng số chương đọc được: ưu tiên tiếng Việt → Anh → mọi ngôn ngữ (lấy mức đầu tiên có chương). */
-    suspend fun getChapterCount(mangaId: String): Resource<Int>
 }

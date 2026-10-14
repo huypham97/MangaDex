@@ -33,7 +33,6 @@ class DetailViewModel @Inject constructor(
     init {
         retryManga()
         retryStats()
-        retryChapters()
     }
 
     fun retryManga() {
@@ -49,14 +48,6 @@ class DetailViewModel @Inject constructor(
             _uiState.update { it.copy(statsState = UiState.Loading) }
             val state = repository.getStats(mangaId).toUiState { it }
             _uiState.update { it.copy(statsState = state) }
-        }
-    }
-
-    fun retryChapters() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(chaptersState = UiState.Loading) }
-            val state = repository.getChapterCount(mangaId).toUiState { it }
-            _uiState.update { it.copy(chaptersState = state) }
         }
     }
 

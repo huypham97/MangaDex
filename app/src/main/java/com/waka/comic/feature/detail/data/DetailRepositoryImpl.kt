@@ -16,21 +16,8 @@ class DetailRepositoryImpl @Inject constructor(
         safeApiCall { api.getManga(mangaId).data.toDetail() }
 
     override suspend fun getStats(mangaId: String): Resource<MangaStats> = safeApiCall {
+        // Thiếu mục của truyện này (truyện mới, chưa có thống kê) → coi như 0 theo dõi, chưa có điểm.
         api.getStatistics(mangaId).statistics[mangaId]?.toStats()
             ?: MangaStats(follows = 0, ratingAverage = null)
-    }
-
-    override suspend fun getChapterCount(mangaId: String): Resource<Int> = safeApiCall {
-        var total = 0
-        for (languages in LANGUAGE_FALLBACK) {
-            total = api.getFeed(mangaId, translatedLanguage = languages).total
-            if (total > 0) break
-        }
-        total
-    }
-
-    private companion object {
-        /** vi → en → mọi ngôn ngữ. */
-        val LANGUAGE_FALLBACK: List<List<String>?> = listOf(listOf("vi"), listOf("en"), null)
     }
 }

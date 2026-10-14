@@ -40,8 +40,27 @@ fun AppNavHost(
                 onSearch = { navController.navigate(SearchRoute) { launchSingleTop = true } },
             )
         }
-        composable<DetailRoute> {
-            DetailRouteScreen(onBack = { navController.popBackStack() })
+        composable<DetailRoute> { entry ->
+            val mangaId = entry.toRoute<DetailRoute>().mangaId
+            DetailRouteScreen(
+                onBack = { navController.popBackStack() },
+                onChapterClick = { chapterId ->
+                    navController.navigate(
+                        ReaderRoute(
+                            chapterId,
+                            mangaId
+                        )
+                    )
+                }
+            )
+        }
+        composable<ReaderRoute> { entry ->
+            val route = entry.toRoute<ReaderRoute>()
+            PlaceholderRouteScreen(
+                textRes = R.string.placeholder_reader,
+                detail = route.chapterId,
+                onBack = { navController.popBackStack() },
+            )
         }
         composable<BrowseRoute> { entry ->
             PlaceholderRouteScreen(

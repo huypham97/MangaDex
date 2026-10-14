@@ -19,7 +19,3 @@ data class StatisticsDetailDto(
 /** [average] null khi chưa có ai chấm điểm. */
 @Serializable
 data class RatingDto(val average: Double? = null)
-
-/** Response của `GET /manga/{id}/feed`; chỉ cần [total]. */
-@Serializable
-data class ChapterFeedResponseDto(val total: Int = 0)

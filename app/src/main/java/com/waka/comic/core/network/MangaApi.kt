@@ -3,6 +3,7 @@ package com.waka.comic.core.network
 import com.waka.comic.core.network.dto.ChapterFeedResponseDto
 import com.waka.comic.core.network.dto.MangaEntityResponseDto
 import com.waka.comic.core.network.dto.MangaListResponseDto
+import com.waka.comic.core.network.dto.ReadMarkersResponseDto
 import com.waka.comic.core.network.dto.StatisticsResponseDto
 import retrofit2.http.GET
 import retrofit2.http.Path
@@ -44,13 +45,23 @@ interface MangaApi {
     @GET("statistics/manga/{uuid}")
     suspend fun getStatistics(@Path("uuid") uuid: String): StatisticsResponseDto
 
-    /** `GET /manga/{id}/feed`: chỉ lấy `total` (limit nhỏ) để đếm số chương. [translatedLanguage] null → mọi ngôn ngữ. */
+    /**
+     * `GET /manga/{id}/feed`: danh sách chương, phân trang theo offset. [translatedLanguage] null → mọi ngôn ngữ.
+     * `includeUnavailable=1` (D4) để vẫn hiện chương không khả dụng (UI làm mờ).
+     */
     @GET("manga/{id}/feed")
     suspend fun getFeed(
         @Path("id") id: String,
-        @Query("limit") limit: Int = 1,
+        @Query("limit") limit: Int,
+        @Query("offset") offset: Int = 0,
         @Query("translatedLanguage[]") translatedLanguage: List<String>? = null,
         @Query("contentRating[]") contentRating: List<String> = SafeContentRatings,
         @Query("order[chapter]") orderChapter: String = "desc",
+        @Query("includeUnavailable") includeUnavailable: String = "1",
     ): ChapterFeedResponseDto
+
+    /** `GET /manga/{id}/read`: id các chương đã đọc. Cần Bearer, chỉ gọi khi đã đăng nhập (D8). */
+    @RequiresAuth
+    @GET("manga/{id}/read")
+    suspend fun getReadMarkers(@Path("id") id: String): ReadMarkersResponseDto
 }

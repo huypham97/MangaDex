@@ -56,7 +56,7 @@
     <string name="home_search_cd">Tìm kiếm</string>
 
     <!-- Màn placeholder của route chưa làm -->
-    <string name="placeholder_detail">Chi tiết truyện (PBI-12 – chưa triển khai)</string>
+    <string name="placeholder_reader">Đọc truyện (Step 1.4 – chưa triển khai)</string>
     <string name="placeholder_browse">Danh sách theo mục (PBI-09 – chưa triển khai)</string>
     <string name="placeholder_search">Tìm kiếm (PBI-10 – chưa triển khai)</string>
     <string name="common_back_cd">Quay lại</string>
@@ -82,4 +82,13 @@
     <string name="manga_status_completed">Đã hoàn thành</string>
     <string name="manga_status_hiatus">Tạm ngưng</string>
     <string name="manga_status_cancelled">Đã hủy</string>
+    <string name="detail_sort_latest">Mới nhất</string>
+    <string name="detail_sort_oldest">Cũ nhất</string>
+    <string name="detail_sort_cd">Đổi thứ tự chương</string>
+    <string name="detail_chapters_empty">Chưa có chương</string>
+    <string name="detail_chapter_volume">Vol.%1$s</string>
+    <string name="detail_chapter_number">Chương %1$s</string>
+    <string name="detail_chapter_unknown">Chương không xác định</string>
+    <string name="detail_chapter_unavailable">Không khả dụng</string>
+    <string name="detail_chapter_external">Đọc ngoài</string>
 </resources>

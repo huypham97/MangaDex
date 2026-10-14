@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -19,9 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -31,19 +28,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.paging.PagingData
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.waka.comic.R
 import com.waka.comic.core.common.UiState
 import com.waka.comic.core.designsystem.component.AsyncContent
-import com.waka.comic.core.designsystem.theme.WakaHomeAccent
 import com.waka.comic.core.designsystem.theme.WakaHomeBackground
 import com.waka.comic.core.designsystem.theme.WakaHomePanel
 import com.waka.comic.core.designsystem.theme.WakaTheme
 import com.waka.comic.core.model.AuthorRef
+import com.waka.comic.core.model.Chapter
 import com.waka.comic.core.model.MangaStatus
 import com.waka.comic.feature.detail.domain.model.MangaStats
+import com.waka.comic.feature.detail.domain.model.SortOrder
+import com.waka.comic.feature.detail.presentation.chapters.ChapterListUiState
+import com.waka.comic.feature.detail.presentation.chapters.ReadMarkerState
+import com.waka.comic.feature.detail.presentation.chapters.components.chapterListSection
 import com.waka.comic.feature.detail.presentation.components.ActionButtons
 import com.waka.comic.feature.detail.presentation.components.DetailHeader
 import com.waka.comic.feature.detail.presentation.components.DetailSkeleton
@@ -54,6 +57,7 @@ import com.waka.comic.feature.detail.presentation.components.InfoRow
 import com.waka.comic.feature.detail.presentation.components.StatsRow
 import com.waka.comic.feature.detail.presentation.components.TagRow
 import com.waka.comic.feature.detail.presentation.model.MangaDetailUi
+import kotlinx.coroutines.flow.flowOf
 
 /** Cuộn quá khoảng này thì thanh trên đạt độ đậm tối đa. */
 private val TopBarFadeDistance = 240.dp
@@ -71,7 +75,11 @@ fun DetailScreen(
     onReadLatestChapter: () -> Unit,
     onRetryManga: () -> Unit,
     onRetryStats: () -> Unit,
-    onRetryChapters: () -> Unit,
+    chaptersState: ChapterListUiState,
+    chapters: LazyPagingItems<Chapter>,
+    onChapterClick: (Chapter) -> Unit,
+    onExternalClick: (String) -> Unit,
+    onSortToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -108,9 +116,19 @@ fun DetailScreen(
                             onReadFirstChapter = onReadFirstChapter,
                             onReadLatestChapter = onReadLatestChapter,
                             onRetryStats = onRetryStats,
-                            onRetryChapters = onRetryChapters,
                         )
                     }
+                }
+                // Chỉ hiện danh sách chương khi đã có thông tin truyện (tránh nháy khi truyện lỗi/đang tải).
+                if (uiState.mangaState is UiState.Content) {
+                    chapterListSection(
+                        chapters = chapters,
+                        uiState = chaptersState,
+                        lastChapter = uiState.mangaState.data.lastChapter,
+                        onSortToggle = onSortToggle,
+                        onChapterClick = onChapterClick,
+                        onExternalClick = onExternalClick,
+                    )
                 }
             }
             DetailTopBar(
@@ -135,7 +153,6 @@ fun MangaContent(
     onReadFirstChapter: () -> Unit,
     onReadLatestChapter: () -> Unit,
     onRetryStats: () -> Unit,
-    onRetryChapters: () -> Unit,
 ) {
     Column {
         DetailHeader(manga = manga)
@@ -181,11 +198,6 @@ fun MangaContent(
                 )
             }
             SectionDivider()
-            ChapterSection(
-                chaptersState = uiState.chaptersState,
-                lastChapter = manga.lastChapter,
-                onRetryChapters = onRetryChapters,
-            )
         }
     }
 }
@@ -195,66 +207,32 @@ private fun SectionDivider() {
     HorizontalDivider(thickness = 6.dp, color = WakaHomeBackground)
 }
 
-/**
- * Phần "Danh sách đọc": ở bước này chỉ có tab (một tab, D4) và dòng "Đã ra X/Y chương".
- * [CẦN CHỐT: danh sách chương, sắp xếp "Mới nhất" và nút mở Reader thuộc Step 1.3/1.4.]
- */
-@Composable
-private fun ChapterSection(
-    chaptersState: UiState<Int>,
-    lastChapter: String?,
-    onRetryChapters: () -> Unit,
-) {
-    Column(Modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = stringResource(R.string.detail_tab_chapters),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Medium,
-                    color = WakaHomeAccent,
-                )
-                Box(
-                    Modifier
-                        .padding(top = 8.dp)
-                        .fillMaxWidth(0.2f)
-                        .height(2.dp)
-                        .background(WakaHomeAccent)
-                )
-            }
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        AsyncContent(
-            state = chaptersState,
-            onRetry = onRetryChapters,
-            loading = {
-                Box(Modifier
-                    .fillMaxWidth()
-                    .height(48.dp))
-            },
-        ) { count ->
-            Text(
-                text = if (lastChapter != null) {
-                    stringResource(R.string.detail_chapters_count, count, lastChapter)
-                } else {
-                    stringResource(R.string.detail_chapters_count_unknown, count)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(16.dp),
-            )
-        }
-    }
-}
-
 @Preview
 @Composable
 fun DetailScreenPreview() {
+    val sampleChapters = listOf(
+        Chapter(
+            id = "1",
+            volume = "1",
+            number = "10",
+            title = "Chương 10",
+            pages = 20,
+            externalUrl = null,
+            isUnavailable = false,
+        ),
+        Chapter(
+            id = "2",
+            volume = "1",
+            number = "9",
+            title = "Chương 9",
+            pages = 22,
+            externalUrl = null,
+            isUnavailable = false,
+        ),
+    )
+    val chaptersFlow = flowOf(PagingData.from(sampleChapters))
+    val chapters = chaptersFlow.collectAsLazyPagingItems()
+
     WakaTheme {
         DetailScreen(
             uiState = DetailUiState(
@@ -262,28 +240,35 @@ fun DetailScreenPreview() {
                     MangaDetailUi(
                         id = "1",
                         title = "One Piece",
-                        description = "Gol D. Roger was known as the 'Pirate King'...",
+                        description = "Gol D. Roger was known as the 'Pirate King', the strongest and most infamous being to have sailed the Grand Line...",
                         status = MangaStatus.ONGOING,
                         tags = listOf("Action", "Adventure", "Comedy"),
                         authors = listOf(AuthorRef(id = "1", name = "Eiichiro Oda")),
                         coverUrl = "https://example.com/cover.jpg",
                         lastChapter = "1110",
-                    )
+                    ),
                 ),
                 statsState = UiState.Content(
                     MangaStats(
                         follows = 12500,
                         ratingAverage = 9.2,
-                    )
+                    ),
                 ),
-                chaptersState = UiState.Content(1110),
             ),
             onBack = {},
             onReadFirstChapter = {},
             onReadLatestChapter = {},
             onRetryManga = {},
             onRetryStats = {},
-            onRetryChapters = {},
+            chaptersState = ChapterListUiState(
+                sortOrder = SortOrder.LATEST,
+                readMarkerState = ReadMarkerState.Success(setOf("2")),
+                totalChapters = 1110,
+            ),
+            chapters = chapters,
+            onChapterClick = {},
+            onExternalClick = {},
+            onSortToggle = {},
         )
     }
 }

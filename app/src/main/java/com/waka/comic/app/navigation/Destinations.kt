@@ -21,6 +21,10 @@ data object Login
 @Serializable
 data class DetailRoute(val mangaId: String)
 
+/** Đọc truyện, full-screen (không BottomBar). Nội dung thật: Step 1.4. */
+@Serializable
+data class ReaderRoute(val chapterId: String, val mangaId: String)
+
 /** Danh sách theo mục; [category] là tên `HomeCategory`. Nội dung thật: PBI-09. */
 @Serializable
 data class BrowseRoute(val category: String)
