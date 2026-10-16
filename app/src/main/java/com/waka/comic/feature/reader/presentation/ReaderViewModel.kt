@@ -1,0 +1,171 @@
+package com.waka.comic.feature.reader.presentation
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.waka.comic.core.common.Resource
+import com.waka.comic.core.common.UiState
+import com.waka.comic.core.datastore.ReaderPreferences
+import com.waka.comic.core.image.ImageUrlBuilder
+import com.waka.comic.feature.detail.domain.repository.DetailRepository
+import com.waka.comic.feature.reader.domain.model.ChapterPages
+import com.waka.comic.feature.reader.domain.repository.ReaderRepository
+import com.waka.comic.feature.reader.domain.usecase.GetChapterPagesUseCase
+import com.waka.comic.feature.reader.domain.usecase.ResolveChapterNavigationUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.Clock
+import javax.inject.Inject
+
+/**
+ * Tải ba thứ song song, độc lập: ảnh chương (at-home), thông tin chương + Prev/Next/Mục lục, và tên truyện.
+ * Không ghi read marker (D10, PBI-23).
+ */
+@HiltViewModel
+class ReaderViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    private val getChapterPages: GetChapterPagesUseCase,
+    private val resolveChapterNavigation: ResolveChapterNavigationUseCase,
+    private val readerRepository: ReaderRepository,
+    private val detailRepository: DetailRepository,
+    private val readerPreferences: ReaderPreferences,
+    private val images: ImageUrlBuilder,
+    private val clock: Clock,
+) : ViewModel() {
+
+    private val chapterId: String = checkNotNull(savedStateHandle["chapterId"])
+    private val mangaId: String = checkNotNull(savedStateHandle["mangaId"])
+
+    private val _uiState = MutableStateFlow(ReaderUiState())
+    val uiState: StateFlow<ReaderUiState> = _uiState.asStateFlow()
+
+    /** Lần tải at-home gần nhất, để kiểm tra hết hạn 15 phút (D4). */
+    private var lastPages: ChapterPages? = null
+
+    init {
+        loadChapter()
+        observeBrightness()
+    }
+
+    fun loadChapter() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(pages = UiState.Loading) }
+            coroutineScope {
+                launch { loadPages() }
+                launch { loadChapterAndNavigation() }
+                launch { loadMangaInfo() }
+            }
+        }
+    }
+
+    private suspend fun loadPages() {
+        val state = when (val result = getChapterPages(chapterId)) {
+            is Resource.Success -> {
+                lastPages = result.data
+                UiState.Content(result.data.toUi())
+            }
+
+            is Resource.Error -> UiState.Error(result.error)
+        }
+        _uiState.update { it.copy(pages = state) }
+    }
+
+    private suspend fun loadChapterAndNavigation() {
+        val chapter = (readerRepository.getChapter(chapterId) as? Resource.Success)?.data
+        _uiState.update { it.copy(chapter = chapter) }
+        // Không có chương (lỗi mạng) thì language null → lọc mọi ngôn ngữ, vẫn dùng được.
+        val navigation = (resolveChapterNavigation(
+            chapterId = chapterId,
+            mangaId = mangaId,
+            language = chapter?.language,
+        ) as? Resource.Success)?.data
+        _uiState.update { it.copy(navigation = navigation) }
+    }
+
+    private suspend fun loadMangaInfo() {
+        val manga = (detailRepository.getManga(mangaId) as? Resource.Success)?.data ?: return
+        _uiState.update { it.copy(mangaTitle = manga.title, lastChapter = manga.lastChapter) }
+    }
+
+    /** Lấy lại at-home mà không đổi sang Loading (giữ vị trí cuộn; key ảnh theo tên file nên danh sách không reset). */
+    private fun refreshPagesSilently() {
+        viewModelScope.launch {
+            val result = getChapterPages(chapterId) as? Resource.Success ?: return@launch
+            lastPages = result.data
+            _uiState.update { it.copy(pages = UiState.Content(result.data.toUi())) }
+        }
+    }
+
+    /** Quay lại app sau một lúc: nếu at-home quá 14 phút thì lấy lại trước khi ảnh kế tiếp bị lỗi (D4). */
+    fun onResume() {
+        if (lastPages?.isExpired(clock.millis()) == true) refreshPagesSilently()
+    }
+
+    /** Người dùng bấm Thử lại ở một ảnh (D14): URL cũ hết hạn thì lấy at-home mới, ảnh tự nạp lại bằng URL mới. */
+    fun onPageRetry() {
+        if (lastPages?.isExpired(clock.millis()) == true) refreshPagesSilently()
+    }
+
+    fun retryChapter() = loadChapter()
+
+    private fun ChapterPages.toUi() = ReaderPagesUi(
+        pages = data.map { fileName ->
+            ReaderPageUi(
+                fileName = fileName,
+                url = images.chapterPage(baseUrl, hash, fileName),
+            )
+        },
+        fetchedAtMillis = fetchedAtMillis,
+    )
+
+    // ---- Controls (D7) ----
+
+    fun onTapScreen() = _uiState.update {
+        val visible = !it.isControlsVisible
+        it.copy(isControlsVisible = visible, panel = if (visible) it.panel else ReaderPanel.None)
+    }
+
+    /** Tự ẩn sau 3 giây, trừ khi đang mở slider độ sáng hoặc Mục lục. */
+    fun onAutoHideControls() = _uiState.update {
+        if (it.panel == ReaderPanel.None && !it.isDrawerVisible) it.copy(isControlsVisible = false) else it
+    }
+
+    fun onToggleBrightnessPanel() = _uiState.update {
+        it.copy(panel = if (it.panel == ReaderPanel.Brightness) ReaderPanel.None else ReaderPanel.Brightness)
+    }
+
+    fun onOpenDrawer() =
+        _uiState.update { it.copy(isDrawerVisible = true, panel = ReaderPanel.None) }
+
+    fun onDismissDrawer() = _uiState.update { it.copy(isDrawerVisible = false) }
+
+    // ---- Brightness (D8) ----
+
+    private fun observeBrightness() {
+        viewModelScope.launch {
+            readerPreferences.brightness.collect { saved ->
+                if (saved != null) _uiState.update { it.copy(brightness = saved) }
+            }
+        }
+    }
+
+    /** Kéo slider: cập nhật ngay trên màn hình; lưu bền khi thả tay ([onBrightnessChangeFinished]). */
+    fun onBrightnessChange(value: Float) = _uiState.update {
+        it.copy(
+            brightness = value.coerceIn(
+                ReaderPreferences.MIN_BRIGHTNESS,
+                1f,
+            )
+        )
+    }
+
+    fun onBrightnessChangeFinished() {
+        val value = _uiState.value.brightness ?: return
+        viewModelScope.launch { readerPreferences.setBrightness(value) }
+    }
+}

@@ -1,0 +1,34 @@
+package com.waka.comic.feature.reader.presentation
+
+import androidx.compose.runtime.Immutable
+import com.waka.comic.core.common.UiState
+import com.waka.comic.core.model.Chapter
+import com.waka.comic.feature.reader.domain.model.ChapterNavigation
+
+/** Một ảnh trang: [fileName] làm key ổn định, [url] có thể đổi khi at-home được lấy lại. */
+@Immutable
+data class ReaderPageUi(val fileName: String, val url: String)
+
+@Immutable
+data class ReaderPagesUi(
+    val pages: List<ReaderPageUi>,
+    val fetchedAtMillis: Long,
+)
+
+/** Panel thay hàng "‹ Chương ›" ở thanh dưới. */
+enum class ReaderPanel { None, Brightness }
+
+@Immutable
+data class ReaderUiState(
+    /** Tên truyện (top bar) và chương cuối theo API (Mục lục "Đã ra X/Y"). */
+    val mangaTitle: String = "",
+    val lastChapter: String? = null,
+    val chapter: Chapter? = null,
+    val pages: UiState<ReaderPagesUi> = UiState.Loading,
+    val navigation: ChapterNavigation? = null,
+    val isControlsVisible: Boolean = true,
+    val panel: ReaderPanel = ReaderPanel.None,
+    val isDrawerVisible: Boolean = false,
+    /** `null` = theo độ sáng hệ thống cho tới khi người dùng chỉnh lần đầu. */
+    val brightness: Float? = null,
+)

@@ -56,7 +56,6 @@
     <string name="home_search_cd">Tìm kiếm</string>
 
     <!-- Màn placeholder của route chưa làm -->
-    <string name="placeholder_reader">Đọc truyện (Step 1.4 – chưa triển khai)</string>
     <string name="placeholder_browse">Danh sách theo mục (PBI-09 – chưa triển khai)</string>
     <string name="placeholder_search">Tìm kiếm (PBI-10 – chưa triển khai)</string>
     <string name="common_back_cd">Quay lại</string>
@@ -91,4 +90,15 @@
     <string name="detail_chapter_unknown">Chương không xác định</string>
     <string name="detail_chapter_unavailable">Không khả dụng</string>
     <string name="detail_chapter_external">Đọc ngoài</string>
+
+    <!-- Reader -->
+    <string name="reader_toc">Mục lục</string>
+    <string name="reader_brightness">Độ sáng</string>
+    <string name="reader_prev_cd">Chương trước</string>
+    <string name="reader_next_cd">Chương sau</string>
+    <string name="reader_next_chapter">Chương tiếp theo</string>
+    <string name="reader_end_of_story">Đã hết truyện</string>
+    <string name="reader_empty">Chương này chưa có ảnh.</string>
+    <string name="reader_open_other">Mở chap khác</string>
+    <string name="reader_page_error">Không tải được ảnh</string>
 </resources>

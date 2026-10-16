@@ -24,6 +24,7 @@ data class ChapterAttributesDto(
     val pages: Int = 0,
     val externalUrl: String? = null,
     val isUnavailable: Boolean = false,
+    val translatedLanguage: String? = null,
 )
 
 /** Response của `GET /manga/{id}/read`: danh sách id chương đã đánh dấu đã đọc. */
@@ -38,4 +39,5 @@ fun ChapterDto.toDomain() = Chapter(
     pages = attributes.pages,
     externalUrl = attributes.externalUrl?.takeIf { it.isNotBlank() },
     isUnavailable = attributes.isUnavailable,
+    language = attributes.translatedLanguage,
 )

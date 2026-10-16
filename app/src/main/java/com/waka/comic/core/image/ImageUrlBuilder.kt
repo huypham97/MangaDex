@@ -24,6 +24,13 @@ class ImageUrlBuilder @Inject constructor() {
     fun cover(cover: CoverRef?, size: CoverSize): String? =
         cover?.let { "$COVER_HOST/covers/${it.mangaId}/${it.fileName}${size.suffix}" }
 
+    /**
+     * URL ảnh trang của chương (chất lượng `data`, D2): `{baseUrl}/data/{hash}/{fileName}`.
+     * `baseUrl` của at-home đã gồm token và chỉ hợp lệ 15 phút, nên không cache URL này lâu hơn thế.
+     */
+    fun chapterPage(baseUrl: String, hash: String, fileName: String): String =
+        "${baseUrl.trimEnd('/')}/data/$hash/$fileName"
+
     private companion object {
         const val COVER_HOST = "https://uploads.mangadex.org"
     }

@@ -15,4 +15,5 @@ data class Chapter(
     val pages: Int,
     val externalUrl: String?,
     val isUnavailable: Boolean,
+    val language: String? = null,
 )

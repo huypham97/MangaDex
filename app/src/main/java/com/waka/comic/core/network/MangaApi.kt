@@ -1,5 +1,7 @@
 package com.waka.comic.core.network
 
+import com.waka.comic.core.network.dto.AtHomeResponseDto
+import com.waka.comic.core.network.dto.ChapterEntityResponseDto
 import com.waka.comic.core.network.dto.ChapterFeedResponseDto
 import com.waka.comic.core.network.dto.MangaEntityResponseDto
 import com.waka.comic.core.network.dto.MangaListResponseDto
@@ -64,4 +66,15 @@ interface MangaApi {
     @RequiresAuth
     @GET("manga/{id}/read")
     suspend fun getReadMarkers(@Path("id") id: String): ReadMarkersResponseDto
+
+    /** `GET /chapter/{id}`: thông tin một chương (số chương, tập, tên, ngôn ngữ...). */
+    @GET("chapter/{id}")
+    suspend fun getChapter(@Path("id") id: String): ChapterEntityResponseDto
+
+    /**
+     * `GET /at-home/server/{chapterId}`: máy chủ ảnh của chương. `baseUrl` chỉ dùng được cho đúng chương này
+     * và 15 phút kể từ lúc trả về.
+     */
+    @GET("at-home/server/{chapterId}")
+    suspend fun getAtHomeServer(@Path("chapterId") chapterId: String): AtHomeResponseDto
 }

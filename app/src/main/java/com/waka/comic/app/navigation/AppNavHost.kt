@@ -10,6 +10,7 @@ import com.waka.comic.R
 import com.waka.comic.core.session.AuthState
 import com.waka.comic.feature.auth.presentation.login.LoginRoute
 import com.waka.comic.feature.detail.presentation.DetailRouteScreen
+import com.waka.comic.feature.reader.presentation.ReaderRouteScreen
 
 /**
  * NavHost gốc: `Main` (Bottom Tab), `Login` và các route full-screen (Detail/Browse/Search, hiện là placeholder).
@@ -47,19 +48,23 @@ fun AppNavHost(
                 onChapterClick = { chapterId ->
                     navController.navigate(
                         ReaderRoute(
-                            chapterId,
-                            mangaId
+                            chapterId = chapterId,
+                            mangaId = mangaId,
                         )
                     )
                 }
             )
         }
         composable<ReaderRoute> { entry ->
-            val route = entry.toRoute<ReaderRoute>()
-            PlaceholderRouteScreen(
-                textRes = R.string.placeholder_reader,
-                detail = route.chapterId,
-                onBack = { navController.popBackStack() },
+            val mangaId = entry.toRoute<ReaderRoute>().mangaId
+            ReaderRouteScreen(
+                onBack = {navController.popBackStack()},
+                onNavigateToChapter = {chapterId ->
+                    navController.navigate(ReaderRoute(chapterId, mangaId)) {
+                        popUpTo<ReaderRoute> { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
             )
         }
         composable<BrowseRoute> { entry ->

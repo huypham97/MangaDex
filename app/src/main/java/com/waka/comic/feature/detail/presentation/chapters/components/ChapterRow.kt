@@ -85,7 +85,7 @@ fun ChapterRow(
 
 /** D13, D14: "Vol.{v} · Chương {n} · {title}"; không có số chương → "Chương không xác định". */
 @Composable
-private fun chapterTitle(chapter: Chapter): String {
+fun chapterTitle(chapter: Chapter): String {
     val parts = buildList {
         chapter.volume?.let { add(stringResource(R.string.detail_chapter_volume, it)) }
         add(
