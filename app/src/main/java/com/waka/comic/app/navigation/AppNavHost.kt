@@ -52,14 +52,16 @@ fun AppNavHost(
                             mangaId = mangaId,
                         )
                     )
-                }
+                },
+                // Login đẩy lên trên Detail; đóng/thành công = popBackStack về đúng Detail (X-4).
+                onLoginRequired = { navController.navigate(Login) { launchSingleTop = true } }
             )
         }
         composable<ReaderRoute> { entry ->
             val mangaId = entry.toRoute<ReaderRoute>().mangaId
             ReaderRouteScreen(
-                onBack = {navController.popBackStack()},
-                onNavigateToChapter = {chapterId ->
+                onBack = { navController.popBackStack() },
+                onNavigateToChapter = { chapterId ->
                     navController.navigate(ReaderRoute(chapterId, mangaId)) {
                         popUpTo<ReaderRoute> { inclusive = true }
                         launchSingleTop = true

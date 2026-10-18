@@ -10,5 +10,5 @@ import com.waka.comic.feature.detail.presentation.model.MangaDetailUi
 data class DetailUiState(
     val mangaState: UiState<MangaDetailUi> = UiState.Loading,
     val statsState: UiState<MangaStats> = UiState.Loading,
-    val chaptersState: UiState<Int> = UiState.Loading,
+    val follow: FollowUiState = FollowUiState.Unavailable,
 )

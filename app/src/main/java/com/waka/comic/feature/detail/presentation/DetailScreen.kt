@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,6 +20,8 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -53,6 +56,7 @@ import com.waka.comic.feature.detail.presentation.components.DetailSkeleton
 import com.waka.comic.feature.detail.presentation.components.DetailTopBar
 import com.waka.comic.feature.detail.presentation.components.DetailTopBarHeight
 import com.waka.comic.feature.detail.presentation.components.ExpandableDescription
+import com.waka.comic.feature.detail.presentation.components.FollowButton
 import com.waka.comic.feature.detail.presentation.components.InfoRow
 import com.waka.comic.feature.detail.presentation.components.StatsRow
 import com.waka.comic.feature.detail.presentation.components.TagRow
@@ -80,6 +84,8 @@ fun DetailScreen(
     onChapterClick: (Chapter) -> Unit,
     onExternalClick: (String) -> Unit,
     onSortToggle: () -> Unit,
+    onFollowClick: () -> Unit,
+    snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -96,6 +102,7 @@ fun DetailScreen(
         modifier = modifier,
         containerColor = WakaHomeBackground,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { SnackbarHost(snackbarHostState, Modifier.navigationBarsPadding()) },
     ) { innerPadding ->
         Box(Modifier.padding(innerPadding)) {
             LazyColumn(
@@ -136,6 +143,11 @@ fun DetailScreen(
                 progress = { topBarProgress },
                 onBack = onBack,
                 modifier = Modifier.align(Alignment.TopCenter),
+                actions = {
+                    if (uiState.mangaState is UiState.Content) {
+                        FollowButton(state = uiState.follow, onClick = onFollowClick)
+                    }
+                }
             )
         }
     }
@@ -269,6 +281,8 @@ fun DetailScreenPreview() {
             onChapterClick = {},
             onExternalClick = {},
             onSortToggle = {},
+            onFollowClick = {},
+            snackbarHostState = SnackbarHostState(),
         )
     }
 }

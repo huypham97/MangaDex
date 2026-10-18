@@ -32,6 +32,7 @@
     <string name="error_invalid_input">Dữ liệu nhập chưa hợp lệ.</string>
     <string name="error_session_expired">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</string>
     <string name="error_client_config">Ứng dụng chưa được cấu hình đúng. Vui lòng liên hệ nhà phát triển.</string>
+    <string name="error_rate_limited">Bạn thao tác quá nhanh. Vui lòng thử lại sau.</string>
     <string name="error_unknown">Đã xảy ra lỗi. Vui lòng thử lại.</string>
 
     <!-- Login Required Gate (placeholder – chưa có design) -->
@@ -57,6 +58,7 @@
 
     <!-- Màn placeholder của route chưa làm -->
     <string name="placeholder_browse">Danh sách theo mục (PBI-09 – chưa triển khai)</string>
+    <string name="placeholder_author">Tác giả (PBI-17 – chưa triển khai)</string>
     <string name="placeholder_search">Tìm kiếm (PBI-10 – chưa triển khai)</string>
     <string name="common_back_cd">Quay lại</string>
 
@@ -67,6 +69,10 @@
     <!-- Chi tiết truyện -->
     <string name="detail_author">Tác giả</string>
     <string name="detail_status">Tình trạng</string>
+    <string name="follow_cd_follow">Theo dõi truyện</string>
+    <string name="follow_cd_unfollow">Bỏ theo dõi</string>
+    <string name="follow_error_generic">Không thể cập nhật theo dõi. Vui lòng thử lại.</string>
+    <string name="follow_error_not_found">Không tìm thấy truyện này.</string>
     <string name="detail_follows">Theo dõi</string>
     <string name="detail_rating">Đánh giá</string>
     <string name="detail_description_title">Nội dung truyện</string>

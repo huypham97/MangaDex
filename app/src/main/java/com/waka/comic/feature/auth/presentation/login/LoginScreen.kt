@@ -130,14 +130,23 @@ fun LoginScreen(
                 onValueChange = onUsernameChange,
                 placeholder = stringResource(R.string.login_username_hint),
                 enabled = !state.isSubmitting,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Text,
+                    imeAction = ImeAction.Next
+                ),
                 trailingIcon = if (state.username.isNotEmpty()) {
                     {
-                        IconButton(onClick = onClearUsername, modifier = Modifier.testTag(LoginTestTags.ClearUsername)) {
+                        IconButton(
+                            onClick = onClearUsername,
+                            modifier = Modifier.testTag(LoginTestTags.ClearUsername)
+                        ) {
                             Box(
                                 modifier = Modifier
                                     .size(24.dp)
-                                    .background(MaterialTheme.colorScheme.onBackground, CircleShape),
+                                    .background(
+                                        MaterialTheme.colorScheme.onBackground,
+                                        CircleShape
+                                    ),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
@@ -165,7 +174,10 @@ fun LoginScreen(
                 } else {
                     PasswordVisualTransformation()
                 },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done
+                ),
                 keyboardActions = KeyboardActions(onDone = { onSubmit() }),
                 trailingIcon = {
                     IconButton(
@@ -243,7 +255,11 @@ fun LoginScreen(
                 .padding(8.dp)
                 .testTag(LoginTestTags.Close),
         ) {
-            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.login_close_cd))
+            Icon(
+                Icons.Filled.Close,
+                contentDescription = stringResource(R.string.login_close_cd),
+                tint = MaterialTheme.colorScheme.onPrimary,
+            )
         }
     }
 }

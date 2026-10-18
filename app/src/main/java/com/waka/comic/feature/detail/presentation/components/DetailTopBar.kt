@@ -1,6 +1,8 @@
 package com.waka.comic.feature.detail.presentation.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -34,6 +36,7 @@ fun DetailTopBar(
     progress: () -> Float,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
     Box(
         modifier = modifier
@@ -59,6 +62,11 @@ fun DetailTopBar(
                 .align(Alignment.Center)
                 .padding(horizontal = 56.dp)
                 .graphicsLayer { alpha = progress().coerceIn(0f, 1f) },
+        )
+        Row(
+            Modifier.align(Alignment.CenterEnd),
+            verticalAlignment = Alignment.CenterVertically,
+            content = actions,
         )
     }
 }
