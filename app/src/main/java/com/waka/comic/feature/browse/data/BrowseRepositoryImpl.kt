@@ -89,7 +89,7 @@ class BrowseRepositoryImpl @Inject constructor(
             offset = offset,
             status = query.status?.let { listOf(it.apiValue) },
             includedTags = query.tagId?.let { listOf(it) },
-            orderLatestUploadedChapter = DESC,
+            orderRating = DESC,
             hasAvailableChapters = CatalogConfig.hasAvailableChaptersParam,
         )
     }
