@@ -9,6 +9,7 @@ import androidx.navigation.toRoute
 import com.waka.comic.R
 import com.waka.comic.core.session.AuthState
 import com.waka.comic.feature.auth.presentation.login.LoginRoute
+import com.waka.comic.feature.browse.presentation.BrowseRouteScreen
 import com.waka.comic.feature.detail.presentation.DetailRouteScreen
 import com.waka.comic.feature.reader.presentation.ReaderRouteScreen
 
@@ -69,11 +70,17 @@ fun AppNavHost(
                 }
             )
         }
-        composable<BrowseRoute> { entry ->
-            PlaceholderRouteScreen(
-                textRes = R.string.placeholder_browse,
-                detail = entry.toRoute<BrowseRoute>().category,
+        composable<BrowseRoute> {
+            BrowseRouteScreen(
                 onBack = { navController.popBackStack() },
+                onMangaClick = { id -> navController.navigateIfResumed { navigate(DetailRoute(id)) } },
+                onSearch = {
+                    navController.navigateIfResumed {
+                        navigate(SearchRoute) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
             )
         }
         composable<SearchRoute> {

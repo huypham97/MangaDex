@@ -12,24 +12,42 @@ class OffsetPage<T>(val items: List<T>, val total: Int)
  * Lỗi được ném ra dạng Throwable (đã chuẩn hoá ở UI bằng `ErrorMapper`).
  */
 class OffsetPagingSource<T : Any>(
+    private val idOf: ((T) -> Any)? = null,
+    private val maxOffset: Int? = null,
     private val fetch: suspend (offset: Int, limit: Int) -> OffsetPage<T>,
 ) : PagingSource<Int, T>() {
 
+    private val seenIds = HashSet<Any>()
+
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, T> {
         val offset = params.key ?: 0
+        val limit =
+            if (maxOffset == null) params.loadSize else minOf(params.loadSize, maxOffset - offset)
+        if (limit <= 0) return LoadResult.Page(emptyList(), prevKey = null, nextKey = null)
         return try {
-            val page = fetch(offset, params.loadSize)
+            val page = fetch(offset, limit)
             val next = offset + page.items.size
-            LoadResult.Page(
-                data = page.items,
-                prevKey = null,
-                nextKey = next.takeIf { page.items.isNotEmpty() && it < page.total }
-            )
+            val hasMore =
+                page.items.isNotEmpty() && next < page.total && (maxOffset == null || next < maxOffset)
+            val data = dedupe(page.items)
+            LoadResult.Page(data = data, prevKey = null, nextKey = next.takeIf { hasMore })
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             LoadResult.Error(e)
         }
+    }
+
+    private fun dedupe(items: List<T>): List<T> {
+        val idOf = idOf ?: return items
+        val newIds = HashSet<Any>()
+        val fresh = ArrayList<T>(items.size)
+        for (item in items) {
+            val id = idOf(item)
+            if (id !in seenIds && newIds.add(id)) fresh.add(item)
+        }
+        seenIds.addAll(newIds)
+        return fresh
     }
 
     /** Làm mới thì tải lại từ đầu (danh sách chương không cần giữ vị trí tương đối). */

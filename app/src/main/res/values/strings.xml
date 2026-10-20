@@ -57,7 +57,14 @@
     <string name="home_search_cd">Tìm kiếm</string>
 
     <!-- Màn placeholder của route chưa làm -->
-    <string name="placeholder_browse">Danh sách theo mục (PBI-09 – chưa triển khai)</string>
+    <string name="browse_title_latest">Mới nhất</string>
+    <string name="browse_title_completed">Đã hoàn thành</string>
+    <string name="browse_title_recommended">Đề cử truyện</string>
+    <string name="browse_tab_all">Tất cả</string>
+    <string name="browse_status_ongoing">ĐANG RA</string>
+    <string name="browse_status_completed">ĐÃ HOÀN THÀNH</string>
+    <string name="browse_empty">Không có truyện phù hợp</string>
+    <string name="browse_clear_filters">Xóa bộ lọc</string>
     <string name="placeholder_author">Tác giả (PBI-17 – chưa triển khai)</string>
     <string name="placeholder_search">Tìm kiếm (PBI-10 – chưa triển khai)</string>
     <string name="common_back_cd">Quay lại</string>

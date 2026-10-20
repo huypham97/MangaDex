@@ -2,6 +2,8 @@ package com.waka.comic.core.di
 
 import com.waka.comic.core.network.FollowApi
 import com.waka.comic.core.network.MangaApi
+import com.waka.comic.core.network.StatisticsApi
+import com.waka.comic.core.network.TagApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -18,6 +20,14 @@ object CoreDataModule {
     @Provides
     @Singleton
     fun provideMangaApi(@ApiServer retrofit: Retrofit): MangaApi = retrofit.create(MangaApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideStatisticsApi(@ApiServer retrofit: Retrofit): StatisticsApi = retrofit.create(StatisticsApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideTagApi(@ApiServer retrofit: Retrofit): TagApi = retrofit.create(TagApi::class.java)
 
     @Provides
     @Singleton

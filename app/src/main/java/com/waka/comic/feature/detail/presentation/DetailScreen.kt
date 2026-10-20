@@ -266,6 +266,7 @@ fun DetailScreenPreview() {
                         ratingAverage = 9.2,
                     ),
                 ),
+                follow = FollowUiState.Following,
             ),
             onBack = {},
             onReadFirstChapter = {},

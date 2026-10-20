@@ -34,6 +34,14 @@ interface MangaApi {
         @Query("order[latestUploadedChapter]") orderLatestUploadedChapter: String? = null,
         @Query("order[followedCount]") orderFollowedCount: String? = null,
         @Query("order[rating]") orderRating: String? = null,
+        /** Tìm theo tiêu đề. Retrofit tự mã hoá UTF-8 (B10-6, B10-7). */
+        @Query("title") title: String? = null,
+        @Query("authors[]") authors: List<String>? = null,
+        /** Mặc định `includedTagsMode=AND` phía server. */
+        @Query("includedTags[]") includedTags: List<String>? = null,
+        @Query("order[relevance]") orderRelevance: String? = null,
+        /** `1`/`0`. Chỉ truyền khi `CatalogConfig.FILTER_AVAILABLE_CHAPTERS` bật (Q12). */
+        @Query("hasAvailableChapters") hasAvailableChapters: String? = null,
     ): MangaListResponseDto
 
     /** `GET /manga/{id}`: chi tiết một truyện (kèm bìa và tác giả). */
