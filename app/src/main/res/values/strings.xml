@@ -66,7 +66,6 @@
     <string name="browse_empty">Không có truyện phù hợp</string>
     <string name="browse_clear_filters">Xóa bộ lọc</string>
     <string name="placeholder_author">Tác giả (PBI-17 – chưa triển khai)</string>
-    <string name="placeholder_search">Tìm kiếm (PBI-10 – chưa triển khai)</string>
     <string name="common_back_cd">Quay lại</string>
 
     <!-- Chung -->
@@ -114,4 +113,13 @@
     <string name="reader_empty">Chương này chưa có ảnh.</string>
     <string name="reader_open_other">Mở chap khác</string>
     <string name="reader_page_error">Không tải được ảnh</string>
+
+    <!-- Search (PBI-10) -->
+    <string name="search_hint">Nhập từ khóa tìm kiếm</string>
+    <string name="search_idle">Nhập từ khóa để tìm truyện hoặc tác giả</string>
+    <string name="search_close">Đóng</string>
+    <string name="search_clear_cd">Xóa nội dung</string>
+    <string name="search_tab_all">Tất cả</string>
+    <string name="search_tab_authors">Tác giả</string>
+    <string name="search_empty">Không có kết quả tìm kiếm</string>
 </resources>

@@ -26,7 +26,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.waka.comic.core.common.NumberFormatter
-import com.waka.comic.core.designsystem.preview.PreviewSamples
 import com.waka.comic.core.designsystem.theme.WakaTextHint
 import com.waka.comic.core.designsystem.theme.WakaTheme
 import com.waka.comic.core.model.MangaListItem
@@ -126,50 +125,7 @@ private fun MangaGridCardPreview() {
         MangaGridCard(
             item = MangaListItem(
                 id = "1",
-                title = "Một cái tên truyện rất dài để kiểm tra việc cắt hai dòng gọn gàng"
-            ),
-            coverUrl = null,
-            onClick = {},
-        )
-    }
-}
-
-@Preview(widthDp = 180, showBackground = true, backgroundColor = 0xFF000000)
-@Composable
-private fun MangaGridCardStatsPreview() {
-    WakaTheme {
-        MangaGridCard(
-            item = PreviewSamples.mangaListItem(),
-            coverUrl = null,
-            onClick = {},
-        )
-    }
-}
-
-@Preview(widthDp = 180, showBackground = true, backgroundColor = 0xFF000000)
-@Composable
-private fun MangaGridCardNoStatsPreview() {
-    WakaTheme {
-        MangaGridCard(
-            item = PreviewSamples.mangaListItem(
-                title = "Truyện không có số liệu",
-                follows = null,
-                ratingAverage = null,
-            ),
-            coverUrl = null,
-            onClick = {},
-        )
-    }
-}
-
-@Preview(widthDp = 180, showBackground = true, backgroundColor = 0xFF000000)
-@Composable
-private fun MangaGridCardOnlyFollowsPreview() {
-    WakaTheme {
-        MangaGridCard(
-            item = PreviewSamples.mangaListItem(
-                title = "Chỉ có lượt theo dõi",
-                ratingAverage = null,
+                title = "Một cái tên truyện rất dài để kiểm tra việc cắt hai dòng gọn gàng",
             ),
             coverUrl = null,
             onClick = {},

@@ -1,5 +1,6 @@
 package com.waka.comic.core.di
 
+import com.waka.comic.core.network.AuthorApi
 import com.waka.comic.core.network.FollowApi
 import com.waka.comic.core.network.MangaApi
 import com.waka.comic.core.network.StatisticsApi
@@ -28,6 +29,10 @@ object CoreDataModule {
     @Provides
     @Singleton
     fun provideTagApi(@ApiServer retrofit: Retrofit): TagApi = retrofit.create(TagApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideAuthorApi(@ApiServer retrofit: Retrofit): AuthorApi = retrofit.create(AuthorApi::class.java)
 
     @Provides
     @Singleton

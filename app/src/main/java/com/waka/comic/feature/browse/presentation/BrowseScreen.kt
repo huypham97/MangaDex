@@ -43,12 +43,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.paging.LoadState
-import androidx.paging.LoadStates
-import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
-import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.waka.comic.R
+import com.waka.comic.core.common.AppError
 import com.waka.comic.core.common.UiState
 import com.waka.comic.core.common.asMessage
 import com.waka.comic.core.designsystem.component.ChipOption
@@ -58,7 +56,7 @@ import com.waka.comic.core.designsystem.component.MangaGridCard
 import com.waka.comic.core.designsystem.component.ScrollableTabs
 import com.waka.comic.core.designsystem.component.ToggleChips
 import com.waka.comic.core.designsystem.component.skeletonPulse
-import com.waka.comic.core.designsystem.preview.PreviewSamples
+import com.waka.comic.core.designsystem.preview.PreviewData
 import com.waka.comic.core.designsystem.theme.WakaHomeBackground
 import com.waka.comic.core.designsystem.theme.WakaHomeGradientTop
 import com.waka.comic.core.designsystem.theme.WakaHomePanel
@@ -66,9 +64,9 @@ import com.waka.comic.core.designsystem.theme.WakaTheme
 import com.waka.comic.core.model.Tag
 import com.waka.comic.core.network.ErrorMapper
 import com.waka.comic.core.paging.PagingFooter
+import com.waka.comic.core.paging.rememberPreviewPagingItems
 import com.waka.comic.feature.browse.domain.model.BrowseCategory
 import com.waka.comic.feature.browse.domain.model.BrowseStatus
-import kotlinx.coroutines.flow.flowOf
 
 private const val ALL_TAB_ID = ""
 private val GridPadding = 16.dp
@@ -311,49 +309,20 @@ private fun SkeletonGrid() {
 
 //-----------------------Preview-----------------------------
 
-private val PreviewTags: List<Tag> = listOf(
-    Tag("tag-1", "Action"),
-    Tag("tag-2", "Fantasy"),
-    Tag("tag-3", "Romance"),
-    Tag("tag-4", "Comedy"),
-)
+private fun browseItems(count: Int = 6): List<BrowseItemUi> =
+    PreviewData.mangas(count).map { BrowseItemUi(item = it, coverUrl = null) }
 
 @Composable
-private fun rememberPreviewBrowseItems(
-    count: Int = 8,
-    refresh: LoadState = LoadState.NotLoading(endOfPaginationReached = true),
-): LazyPagingItems<BrowseItemUi> {
-    val data = remember(count, refresh) {
-        PagingData.from(
-            List(count) { index ->
-                BrowseItemUi(
-                    item = PreviewSamples.mangaListItem(
-                        id = "manga-$index",
-                        title = "Truyện mẫu ${index + 1}",
-                    ),
-                    coverUrl = null,
-                )
-            },
-            sourceLoadStates = LoadStates(
-                refresh = refresh,
-                prepend = LoadState.NotLoading(endOfPaginationReached = true),
-                append = LoadState.NotLoading(endOfPaginationReached = true),
-            ),
-        )
-    }
-    val flow = remember(data) { flowOf(data) }
-    return flow.collectAsLazyPagingItems()
-}
-
-@Composable
-private fun PreviewBrowseScreen(
+private fun BrowsePreview(
     uiState: BrowseUiState,
-    items: LazyPagingItems<BrowseItemUi>,
+    items: List<BrowseItemUi> = emptyList(),
+    error: Throwable? = null,
+    loading: Boolean = false,
 ) {
     WakaTheme {
         BrowseScreen(
             uiState = uiState,
-            items = items,
+            items = rememberPreviewPagingItems(data = items, error = error, stayLoading = loading),
             onBack = {},
             onSearch = {},
             onMangaClick = {},
@@ -365,140 +334,80 @@ private fun PreviewBrowseScreen(
     }
 }
 
-@Preview(widthDp = 380, heightDp = 720, showBackground = true, backgroundColor = 0xFF000000)
+private fun latestState() = BrowseUiState(
+    category = BrowseCategory.LATEST,
+    status = null,
+    selectedTagId = null,
+    tagsState = UiState.Content(emptyList()),
+    hasActiveFilter = false,
+)
+
+private fun recommendedState(
+    status: BrowseStatus? = null,
+    selectedTagId: String? = null,
+    tagsState: UiState<List<Tag>> = UiState.Content(PreviewData.tags()),
+    hasActiveFilter: Boolean = false,
+) = BrowseUiState(
+    category = BrowseCategory.RECOMMENDED,
+    status = status,
+    selectedTagId = selectedTagId,
+    tagsState = tagsState,
+    hasActiveFilter = hasActiveFilter,
+)
+
+@Preview(widthDp = 360, heightDp = 720, showBackground = true, backgroundColor = 0xFF000000)
 @Composable
-private fun BrowseScreenLatestPreview() {
-    PreviewBrowseScreen(
-        uiState = BrowseUiState(
-            category = BrowseCategory.LATEST,
-            status = null,
-            selectedTagId = null,
-            tagsState = UiState.Loading,
-            hasActiveFilter = false,
-        ),
-        items = rememberPreviewBrowseItems(),
-    )
+private fun BrowseLatestPreview() {
+    BrowsePreview(uiState = latestState(), items = browseItems(6))
 }
 
-@Preview(widthDp = 380, heightDp = 720, showBackground = true, backgroundColor = 0xFF000000)
+@Preview(widthDp = 360, heightDp = 720, showBackground = true, backgroundColor = 0xFF000000)
 @Composable
-private fun BrowseScreenCompletedPreview() {
-    PreviewBrowseScreen(
-        uiState = BrowseUiState(
-            category = BrowseCategory.COMPLETED,
-            status = BrowseStatus.COMPLETED,
-            selectedTagId = null,
-            tagsState = UiState.Loading,
-            hasActiveFilter = false,
-        ),
-        items = rememberPreviewBrowseItems(),
-    )
+private fun BrowseLatestLoadingPreview() {
+    BrowsePreview(uiState = latestState(), loading = true)
 }
 
-@Preview(widthDp = 380, heightDp = 720, showBackground = true, backgroundColor = 0xFF000000)
+@Preview(widthDp = 360, heightDp = 720, showBackground = true, backgroundColor = 0xFF000000)
 @Composable
-private fun BrowseScreenRecommendedWithFiltersPreview() {
-    PreviewBrowseScreen(
-        uiState = BrowseUiState(
-            category = BrowseCategory.RECOMMENDED,
+private fun BrowseLatestErrorPreview() {
+    BrowsePreview(uiState = latestState(), error = RuntimeException("Mất kết nối"))
+}
+
+@Preview(widthDp = 360, heightDp = 720, showBackground = true, backgroundColor = 0xFF000000)
+@Composable
+private fun BrowseLatestEmptyPreview() {
+    BrowsePreview(uiState = latestState())
+}
+
+@Preview(widthDp = 360, heightDp = 720, showBackground = true, backgroundColor = 0xFF000000)
+@Composable
+private fun BrowseRecommendedWithFiltersPreview() {
+    BrowsePreview(
+        uiState = recommendedState(
             status = BrowseStatus.ONGOING,
-            selectedTagId = "tag-2",
-            tagsState = UiState.Content(PreviewTags),
-            hasActiveFilter = true,
+            selectedTagId = "tag-0",
+            hasActiveFilter = true
         ),
-        items = rememberPreviewBrowseItems(),
+        items = browseItems(6),
     )
 }
 
-@Preview(widthDp = 380, heightDp = 720, showBackground = true, backgroundColor = 0xFF000000)
+@Preview(widthDp = 360, heightDp = 720, showBackground = true, backgroundColor = 0xFF000000)
 @Composable
-private fun BrowseScreenTagsLoadingPreview() {
-    PreviewBrowseScreen(
-        uiState = BrowseUiState(
-            category = BrowseCategory.RECOMMENDED,
-            status = null,
-            selectedTagId = null,
-            tagsState = UiState.Loading,
-            hasActiveFilter = false,
-        ),
-        items = rememberPreviewBrowseItems(),
-    )
-}
-
-@Preview(widthDp = 380, heightDp = 720, showBackground = true, backgroundColor = 0xFF000000)
-@Composable
-private fun BrowseScreenTagsErrorPreview() {
-    PreviewBrowseScreen(
-        uiState = BrowseUiState(
-            category = BrowseCategory.RECOMMENDED,
-            status = null,
-            selectedTagId = null,
-            tagsState = UiState.Error(com.waka.comic.core.common.AppError.Network),
-            hasActiveFilter = false,
-        ),
-        items = rememberPreviewBrowseItems(),
-    )
-}
-
-@Preview(widthDp = 380, heightDp = 720, showBackground = true, backgroundColor = 0xFF000000)
-@Composable
-private fun BrowseScreenLoadingPreview() {
-    PreviewBrowseScreen(
-        uiState = BrowseUiState(
-            category = BrowseCategory.LATEST,
-            status = null,
-            selectedTagId = null,
-            tagsState = UiState.Loading,
-            hasActiveFilter = false,
-        ),
-        items = rememberPreviewBrowseItems(count = 0, refresh = LoadState.Loading),
-    )
-}
-
-@Preview(widthDp = 380, heightDp = 720, showBackground = true, backgroundColor = 0xFF000000)
-@Composable
-private fun BrowseScreenErrorPreview() {
-    PreviewBrowseScreen(
-        uiState = BrowseUiState(
-            category = BrowseCategory.LATEST,
-            status = null,
-            selectedTagId = null,
-            tagsState = UiState.Loading,
-            hasActiveFilter = false,
-        ),
-        items = rememberPreviewBrowseItems(
-            count = 0,
-            refresh = LoadState.Error(java.io.IOException("network")),
-        ),
-    )
-}
-
-@Preview(widthDp = 380, heightDp = 720, showBackground = true, backgroundColor = 0xFF000000)
-@Composable
-private fun BrowseScreenEmptyWithFilterPreview() {
-    PreviewBrowseScreen(
-        uiState = BrowseUiState(
-            category = BrowseCategory.RECOMMENDED,
+private fun BrowseRecommendedEmptyWithClearFilterPreview() {
+    BrowsePreview(
+        uiState = recommendedState(
             status = BrowseStatus.COMPLETED,
-            selectedTagId = "tag-3",
-            tagsState = UiState.Content(PreviewTags),
-            hasActiveFilter = true,
-        ),
-        items = rememberPreviewBrowseItems(count = 0),
+            hasActiveFilter = true
+        )
     )
 }
 
-@Preview(widthDp = 380, heightDp = 720, showBackground = true, backgroundColor = 0xFF000000)
+@Preview(widthDp = 360, heightDp = 720, showBackground = true, backgroundColor = 0xFF000000)
 @Composable
-private fun BrowseScreenEmptyWithoutFilterPreview() {
-    PreviewBrowseScreen(
-        uiState = BrowseUiState(
-            category = BrowseCategory.LATEST,
-            status = null,
-            selectedTagId = null,
-            tagsState = UiState.Loading,
-            hasActiveFilter = false,
-        ),
-        items = rememberPreviewBrowseItems(count = 0),
+private fun BrowseRecommendedTagsErrorPreview() {
+    BrowsePreview(
+        uiState = recommendedState(tagsState = UiState.Error(AppError.Network)),
+        items = browseItems(4),
     )
 }

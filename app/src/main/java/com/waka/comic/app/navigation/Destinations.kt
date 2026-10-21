@@ -33,6 +33,10 @@ data class BrowseRoute(val category: String)
 @Serializable
 data object SearchRoute
 
+/** Tác giả. Chỉ là placeholder ở Giai đoạn 2 (PBI-17 làm sau). */
+@Serializable
+data class AuthorRoute(val authorId: String)
+
 @Serializable
 data object HomeGraph
 

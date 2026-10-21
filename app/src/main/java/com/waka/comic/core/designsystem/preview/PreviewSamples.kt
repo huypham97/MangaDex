@@ -6,89 +6,52 @@ import com.waka.comic.core.model.CoverRef
 import com.waka.comic.core.model.MangaListItem
 import com.waka.comic.core.model.MangaStatus
 import com.waka.comic.core.model.Tag
-import com.waka.comic.feature.auth.domain.model.UserProfile
-import com.waka.comic.feature.detail.domain.model.MangaStats
-import com.waka.comic.feature.detail.presentation.model.MangaDetailUi
 
-/**
- * Dữ liệu mẫu dùng chung cho các `@Preview` (không dùng ở màn thật).
- * Mọi URL ảnh đều để null để preview không phụ thuộc mạng.
- */
-internal object PreviewSamples {
-    fun author(id: String = "author-1", name: String = "Tác giả A") = AuthorRef(id, name)
+/** Dữ liệu mẫu dùng chung cho `@Preview` của các thành phần core. Màn thật không dùng tới. */
+internal object PreviewData {
 
-    fun chapter(
-        id: String = "chapter-1",
-        volume: String? = null,
-        number: String? = "1",
-        title: String? = null,
-        pages: Int = 18,
-        externalUrl: String? = null,
-        isUnavailable: Boolean = false,
-        language: String? = "vi",
-    ) = Chapter(
-        id = id,
-        volume = volume,
-        number = number,
-        title = title,
-        pages = pages,
-        externalUrl = externalUrl,
-        isUnavailable = isUnavailable,
-        language = language,
-    )
-
-    fun chapters(count: Int = 5): List<Chapter> = List(count) { index ->
-        chapter(
-            id = "chapter-$index",
-            volume = if (index % 2 == 0) "1" else null,
-            number = "${index + 1}",
-            title = if (index % 3 == 0) "Tên chương khá dài để kiểm tra cắt dòng" else null,
-        )
-    }
-
-    fun mangaListItem(
+    fun manga(
         id: String = "manga-1",
         title: String = "Truyện mẫu",
-        cover: CoverRef? = null,
-        authors: List<AuthorRef> = listOf(author()),
-        tags: List<Tag> = listOf(Tag("tag-1", "Action"), Tag("tag-2", "Fantasy")),
+        cover: Boolean = false,
+        authors: List<String> = listOf("Tác giả mẫu"),
+        tags: List<String> = listOf("Action", "Fantasy"),
         status: MangaStatus? = MangaStatus.ONGOING,
         follows: Int? = 12_345,
-        ratingAverage: Double? = 8.7,
+        ratingAverage: Double? = 8.4,
     ) = MangaListItem(
         id = id,
         title = title,
-        cover = cover,
-        authors = authors,
-        tags = tags,
+        cover = if (cover) CoverRef(mangaId = id, fileName = "$id-cover.jpg") else null,
+        authors = authors.mapIndexed { index, name -> AuthorRef(id = "$id-author-$index", name = name) },
+        tags = tags.mapIndexed { index, name -> Tag(id = "$id-tag-$index", name = name) },
         status = status,
         follows = follows,
         ratingAverage = ratingAverage,
     )
 
-    fun mangaDetail(
-        id: String = "manga-1",
-        title: String = "Truyện mẫu",
-        description: String? = "Một mô tả ngắn về truyện mẫu.",
-        status: MangaStatus? = MangaStatus.ONGOING,
-        tags: List<String> = listOf("Action", "Fantasy", "Romance"),
-        authors: List<AuthorRef> = listOf(author()),
-        coverUrl: String? = null,
-        lastChapter: String? = "120",
-    ) = MangaDetailUi(
+    fun mangas(count: Int = 6): List<MangaListItem> =
+        List(count) { manga(id = "manga-$it", title = "Truyện mẫu ${it + 1}") }
+
+    fun tags(count: Int = 5): List<Tag> = List(count) { Tag(id = "tag-$it", name = "Thể loại ${it + 1}") }
+
+    /** Một chương đọc được bình thường. */
+    fun chapter(
+        id: String = "chapter-1",
+        number: String? = "1",
+        isUnavailable: Boolean = false,
+        externalUrl: String? = null,
+    ) = Chapter(
         id = id,
-        title = title,
-        description = description,
-        status = status,
-        tags = tags,
-        authors = authors,
-        coverUrl = coverUrl,
-        lastChapter = lastChapter,
+        volume = "1",
+        number = number,
+        title = "Chương mẫu",
+        pages = 20,
+        externalUrl = externalUrl,
+        isUnavailable = isUnavailable,
+        language = "vi",
     )
 
-    fun stats(follows: Int = 12_345, ratingAverage: Double? = 8.7) =
-        MangaStats(follows, ratingAverage)
-
-    fun userProfile(id: String = "user-1", username: String = "waka_reader") =
-        UserProfile(id, username)
+    fun chapters(count: Int = 5): List<Chapter> =
+        List(count) { chapter(id = "chapter-${it + 1}", number = "${it + 1}") }
 }

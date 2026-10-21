@@ -12,6 +12,7 @@ import com.waka.comic.feature.auth.presentation.login.LoginRoute
 import com.waka.comic.feature.browse.presentation.BrowseRouteScreen
 import com.waka.comic.feature.detail.presentation.DetailRouteScreen
 import com.waka.comic.feature.reader.presentation.ReaderRouteScreen
+import com.waka.comic.feature.search.presentation.SearchRouteScreen
 
 /**
  * NavHost gốc: `Main` (Bottom Tab), `Login` và các route full-screen (Detail/Browse/Search, hiện là placeholder).
@@ -84,8 +85,16 @@ fun AppNavHost(
             )
         }
         composable<SearchRoute> {
+            SearchRouteScreen(
+                onClose = { navController.popBackStack() },
+                onMangaClick = { id -> navController.navigateIfResumed { navigate(DetailRoute(id)) } },
+                onAuthorClick = { id -> navController.navigateIfResumed { navigate(AuthorRoute(id)) } },
+            )
+        }
+        composable<AuthorRoute> { entry ->
             PlaceholderRouteScreen(
-                textRes = R.string.placeholder_search,
+                textRes = R.string.placeholder_author,
+                detail = entry.toRoute<AuthorRoute>().authorId,
                 onBack = { navController.popBackStack() },
             )
         }
