@@ -7,7 +7,6 @@
     <string name="tab_library">Tủ truyện</string>
     <string name="tab_profile">Cá nhân</string>
     <string name="placeholder_home">Trang chủ (PBI-08 – chưa triển khai)</string>
-    <string name="placeholder_library">Tủ truyện (PBI-15 – chưa triển khai)</string>
 
     <!-- Login (theo ảnh UI) -->
     <string name="login_welcome">Chào mừng bạn đến với Waka</string>
@@ -65,7 +64,6 @@
     <string name="browse_status_completed">ĐÃ HOÀN THÀNH</string>
     <string name="browse_empty">Không có truyện phù hợp</string>
     <string name="browse_clear_filters">Xóa bộ lọc</string>
-    <string name="placeholder_author">Tác giả (PBI-17 – chưa triển khai)</string>
     <string name="common_back_cd">Quay lại</string>
 
     <!-- Chung -->
@@ -122,4 +120,33 @@
     <string name="search_tab_all">Tất cả</string>
     <string name="search_tab_authors">Tác giả</string>
     <string name="search_empty">Không có kết quả tìm kiếm</string>
+
+    <!-- Tủ truyện (PBI-15) -->
+    <string name="library_title">Tủ truyện</string>
+    <string name="library_tab_following">Đang theo dõi</string>
+    <string name="library_empty">Chưa có nội dung nào.\nĐọc truyện trên WakaComic ngay nhé!</string>
+    <string name="library_edit_cd">Chỉnh sửa</string>
+    <string name="library_select_all">Chọn tất cả</string>
+    <string name="library_selected_count">Đã chọn %1$d</string>
+    <string name="library_delete_cd">Xóa</string>
+    <string name="library_close_selection_cd">Thoát chế độ chọn</string>
+    <string name="library_delete_title">Xác nhận</string>
+    <string name="library_delete_message">Bạn có chắc muốn xóa những truyện này!</string>
+    <string name="library_delete_confirm">Đồng ý</string>
+    <string name="library_delete_cancel">Hủy bỏ</string>
+    <string name="library_delete_failed">Không thể xóa %1$d truyện. Vui lòng thử lại.</string>
+    <string name="library_deleting">Đang xóa…</string>
+
+    <!-- Tác giả (PBI-17) -->
+    <string name="author_works_title">Danh sách tác phẩm (%1$d)</string>
+    <string name="author_works_title_no_count">Danh sách tác phẩm</string>
+    <string name="author_close_cd">Đóng</string>
+    <string name="author_not_found">Không tìm thấy tác giả.</string>
+    <string name="author_no_works">Chưa có tác phẩm.</string>
+    <string name="author_avatar_cd">Ảnh tác giả %1$s</string>
+
+    <!-- Kéo để làm mới -->
+    <string name="pull_to_refresh">Kéo xuống để cập nhật</string>
+    <string name="pull_release">Thả ra để cập nhật</string>
+    <string name="pull_refreshing">Đang tải...</string>
 </resources>

@@ -92,11 +92,7 @@ fun AppNavHost(
             )
         }
         composable<AuthorRoute> { entry ->
-            PlaceholderRouteScreen(
-                textRes = R.string.placeholder_author,
-                detail = entry.toRoute<AuthorRoute>().authorId,
-                onBack = { navController.popBackStack() },
-            )
+            // TODO: implement later
         }
         composable<Login> {
             LoginRoute(

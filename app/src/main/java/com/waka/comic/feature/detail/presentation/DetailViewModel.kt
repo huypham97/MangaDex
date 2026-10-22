@@ -6,13 +6,14 @@ import androidx.lifecycle.viewModelScope
 import com.waka.comic.core.common.AppError
 import com.waka.comic.core.common.Resource
 import com.waka.comic.core.common.UiState
+import com.waka.comic.core.follow.FollowRepository
 import com.waka.comic.core.image.CoverSize
 import com.waka.comic.core.image.ImageUrlBuilder
 import com.waka.comic.core.session.AuthState
 import com.waka.comic.core.session.SessionManager
+import com.waka.comic.core.session.isSameSession
 import com.waka.comic.feature.detail.domain.model.MangaDetail
 import com.waka.comic.feature.detail.domain.repository.DetailRepository
-import com.waka.comic.feature.detail.domain.repository.FollowRepository
 import com.waka.comic.feature.detail.presentation.model.MangaDetailUi
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -206,15 +207,9 @@ class DetailViewModel @Inject constructor(
         }
     }
 
-    private fun isSameSession(old: AuthState, new: AuthState): Boolean =
-        old == new
-                || (old is AuthState.LoggedIn
-                && new is AuthState.LoggedIn
-                && (old.userId == null || new.userId == null || old.userId == new.userId))
-
     /** Http 4xx "lạ" (khác 401/403/404/429): nghi ngờ trạng thái server đã khác client. */
     private fun AppError.isUnexpectedClientError(): Boolean =
-        this is AppError.Http && code in 400..499 && code !in setOf(401, 403, 404, 29)
+        this is AppError.Http && code in 400..499 && code !in setOf(401, 403, 404, 429)
 
     private fun MangaDetail.toUi() = MangaDetailUi(
         id = id,

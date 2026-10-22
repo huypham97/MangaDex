@@ -1,11 +1,20 @@
 package com.waka.comic.core.designsystem.preview
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.paging.PagingData
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.waka.comic.core.model.AuthorRef
 import com.waka.comic.core.model.Chapter
+import com.waka.comic.core.model.ContentRating
 import com.waka.comic.core.model.CoverRef
 import com.waka.comic.core.model.MangaListItem
 import com.waka.comic.core.model.MangaStatus
 import com.waka.comic.core.model.Tag
+import com.waka.comic.feature.library.presentation.LibraryItemUi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /** Dữ liệu mẫu dùng chung cho `@Preview` của các thành phần core. Màn thật không dùng tới. */
 internal object PreviewData {
@@ -55,3 +64,33 @@ internal object PreviewData {
     fun chapters(count: Int = 5): List<Chapter> =
         List(count) { chapter(id = "chapter-${it + 1}", number = "${it + 1}") }
 }
+
+/**
+ * Dữ liệu mẫu + tiện ích dựng `LazyPagingItems` cho `@Preview` của toàn app.
+ *
+ * `LazyPagingItems` không thể khởi tạo trực tiếp, nên preview dùng:
+ * - [previewPagingItems] cho trạng thái có dữ liệu / rỗng (`PagingData.from`).
+ * - [loadingPagingItems] cho trạng thái `LoadState.Loading` (nguồn treo vô hạn).
+ * - [errorPagingItems] cho trạng thái `LoadState.Error`.
+ */
+internal fun sampleMangaListItems(count: Int = 12, prefix: String = "Truyện mẫu"): List<MangaListItem> =
+    List(count) { index ->
+        MangaListItem(
+            id = "$prefix-${index + 1}",
+            title = "$prefix ${index + 1}",
+            authors = listOf(AuthorRef(id = "author-${index + 1}", name = "Tác giả ${index + 1}")),
+            tags = listOf(Tag("tag-a", "Hành động"), Tag("tag-b", "Phiêu lưu")),
+            status = if (index % 2 == 0) MangaStatus.ONGOING else MangaStatus.COMPLETED,
+            follows = 1_200 + index,
+            ratingAverage = 4.5,
+            contentRating = ContentRating.SAFE,
+        )
+    }
+
+@Composable
+internal fun <T : Any> previewPagingItems(data: List<T>): LazyPagingItems<T> {
+    val flow: Flow<PagingData<T>> = remember(data) { flowOf(PagingData.from(data)) }
+    return flow.collectAsLazyPagingItems()
+}
+
+internal fun sampleLibraryItems(count: Int = 6) = sampleMangaListItems(count, "Tủ truyện").map { LibraryItemUi(it, null) }

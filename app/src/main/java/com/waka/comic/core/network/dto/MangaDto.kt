@@ -32,6 +32,8 @@ data class MangaAttributesDto(
     val description: Map<String, String> = emptyMap(),
     val status: String? = null,
     val lastChapter: String? = null,
+    /** `safe | suggestive | erotica | pornographic`*/
+    val contentRating: String? = null,
     val tags: List<TagDto> = emptyList(),
 )
 

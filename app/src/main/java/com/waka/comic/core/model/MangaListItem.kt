@@ -16,4 +16,5 @@ data class MangaListItem(
     val status: MangaStatus? = null,
     val follows: Int? = null,
     val ratingAverage: Double? = null,
+    val contentRating: ContentRating? = null,
 )

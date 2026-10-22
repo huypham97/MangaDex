@@ -1,6 +1,7 @@
 package com.waka.comic.core.network.dto
 
 import com.waka.comic.core.common.pickLocalized
+import com.waka.comic.core.model.ContentRating
 import com.waka.comic.core.model.MangaListItem
 import com.waka.comic.core.model.MangaStatus
 import com.waka.comic.core.model.Tag
@@ -21,5 +22,6 @@ fun MangaDto.toListItem(): MangaListItem {
         authors = base.authors,
         tags = tags,
         status = MangaStatus.fromApi(attributes.status),
+        contentRating = ContentRating.fromApi(attributes.contentRating),
     )
 }

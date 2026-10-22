@@ -1,22 +1,18 @@
 package com.waka.comic.app.navigation
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -35,6 +31,7 @@ import com.waka.comic.feature.auth.presentation.gate.AuthGate
 import com.waka.comic.feature.auth.presentation.profile.ProfileRoute
 import com.waka.comic.feature.home.presentation.HomeRoute
 import com.waka.comic.feature.home.presentation.model.HomeCategory
+import com.waka.comic.feature.library.presentation.LibraryRouteScreen
 
 /** Test tag của từng tab và nội dung placeholder (UI test). */
 object MainShellTestTags {
@@ -52,7 +49,12 @@ private enum class TopLevelTab(
     val tag: String,
 ) {
     Home(HomeGraph, R.string.tab_home, Icons.Filled.Home, MainShellTestTags.TabHome),
-    Library(LibraryGraph, R.string.tab_library, Icons.AutoMirrored.Filled.LibraryBooks, MainShellTestTags.TabLibrary),
+    Library(
+        LibraryGraph,
+        R.string.tab_library,
+        Icons.AutoMirrored.Filled.LibraryBooks,
+        MainShellTestTags.TabLibrary
+    ),
     Profile(ProfileGraph, R.string.tab_profile, Icons.Filled.Person, MainShellTestTags.TabProfile),
 }
 
@@ -72,6 +74,7 @@ fun MainShell(
     onShowAll: (HomeCategory) -> Unit = {},
     onSearch: () -> Unit = {},
     homeContent: @Composable () -> Unit = { HomeRoute(onMangaClick, onShowAll, onSearch) },
+    libraryContent: @Composable () -> Unit = { LibraryRouteScreen(onMangaClick) }
 ) {
     val tabNavController = rememberNavController()
     val backStackEntry by tabNavController.currentBackStackEntryAsState()
@@ -86,7 +89,9 @@ fun MainShell(
                         selected = currentDestination?.hierarchy?.any { it.hasRoute(tab.graph::class) } == true,
                         onClick = {
                             tabNavController.navigate(tab.graph) {
-                                popUpTo(tabNavController.graph.findStartDestination().id) { saveState = true }
+                                popUpTo(tabNavController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
                                 launchSingleTop = true
                                 restoreState = true
                             }
@@ -113,8 +118,7 @@ fun MainShell(
             navigation<LibraryGraph>(startDestination = LibraryTab) {
                 composable<LibraryTab> {
                     AuthGate(authState = authState, onNavigateToLogin = onNavigateToLogin) {
-                        // Nội dung thật: PBI-15.
-                        PlaceholderScreen(R.string.placeholder_library, MainShellTestTags.LibraryContent)
+                        libraryContent()
                     }
                 }
             }
@@ -126,12 +130,5 @@ fun MainShell(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun PlaceholderScreen(@StringRes textRes: Int, tag: String) {
-    Box(Modifier.fillMaxSize().testTag(tag), contentAlignment = Alignment.Center) {
-        Text(stringResource(textRes), color = MaterialTheme.colorScheme.onBackground)
     }
 }
