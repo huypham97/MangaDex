@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -51,6 +50,7 @@ import com.waka.comic.feature.detail.presentation.chapters.ChapterListUiState
 import com.waka.comic.feature.detail.presentation.chapters.ReadMarkerState
 import com.waka.comic.feature.detail.presentation.chapters.components.chapterListSection
 import com.waka.comic.feature.detail.presentation.components.ActionButtons
+import com.waka.comic.feature.detail.presentation.components.AuthorInfoRow
 import com.waka.comic.feature.detail.presentation.components.DetailHeader
 import com.waka.comic.feature.detail.presentation.components.DetailSkeleton
 import com.waka.comic.feature.detail.presentation.components.DetailTopBar
@@ -85,6 +85,7 @@ fun DetailScreen(
     onExternalClick: (String) -> Unit,
     onSortToggle: () -> Unit,
     onFollowClick: () -> Unit,
+    onAuthorClick: (String) -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
@@ -123,6 +124,7 @@ fun DetailScreen(
                             onReadFirstChapter = onReadFirstChapter,
                             onReadLatestChapter = onReadLatestChapter,
                             onRetryStats = onRetryStats,
+                            onAuthorClick = onAuthorClick,
                         )
                     }
                 }
@@ -165,6 +167,7 @@ fun MangaContent(
     onReadFirstChapter: () -> Unit,
     onReadLatestChapter: () -> Unit,
     onRetryStats: () -> Unit,
+    onAuthorClick: (String) -> Unit,
 ) {
     Column {
         DetailHeader(manga = manga)
@@ -185,11 +188,7 @@ fun MangaContent(
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (manga.authors.isNotEmpty()) {
-                        InfoRow(
-                            icon = Icons.Outlined.PersonOutline,
-                            label = stringResource(R.string.detail_author),
-                            value = manga.authors.joinToString { it.name },
-                        )
+                        AuthorInfoRow(authors = manga.authors, onAuthorClick = onAuthorClick)
                     }
                     manga.status?.let { status ->
                         InfoRow(
@@ -283,6 +282,7 @@ fun DetailScreenPreview() {
             onExternalClick = {},
             onSortToggle = {},
             onFollowClick = {},
+            onAuthorClick = {},
             snackbarHostState = SnackbarHostState(),
         )
     }

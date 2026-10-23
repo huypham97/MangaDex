@@ -42,6 +42,8 @@ interface MangaApi {
         @Query("order[relevance]") orderRelevance: String? = null,
         /** `1`/`0`. Chỉ truyền khi `CatalogConfig.FILTER_AVAILABLE_CHAPTERS` bật (Q12). */
         @Query("hasAvailableChapters") hasAvailableChapters: String? = null,
+        /** uuid tác giả HOẶC hoạ sĩ (màn Tác giả, Q23). Null thì không gửi. */
+        @Query("authorOrArtist") authorOrArtist: String? = null,
     ): MangaListResponseDto
 
     /** `GET /manga/{id}`: chi tiết một truyện (kèm bìa và tác giả). */

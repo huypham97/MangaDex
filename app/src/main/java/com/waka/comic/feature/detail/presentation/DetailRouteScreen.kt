@@ -30,6 +30,7 @@ fun DetailRouteScreen(
     onBack: () -> Unit,
     onChapterClick: (String) -> Unit,
     onLoginRequired: () -> Unit,
+    onAuthorClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     detailViewModel: DetailViewModel = hiltViewModel(),
     chapterViewModel: ChapterListViewModel = hiltViewModel(),
@@ -75,6 +76,7 @@ fun DetailRouteScreen(
         onExternalClick = context::openCustomTab,
         onSortToggle = chapterViewModel::onSortToggle,
         onFollowClick = detailViewModel::onFollowClick,
+        onAuthorClick = onAuthorClick,
         snackbarHostState = snackbarHostState,
         modifier = modifier,
     )

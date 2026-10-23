@@ -6,9 +6,9 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
-import com.waka.comic.R
 import com.waka.comic.core.session.AuthState
 import com.waka.comic.feature.auth.presentation.login.LoginRoute
+import com.waka.comic.feature.author.presentation.AuthorRouteScreen
 import com.waka.comic.feature.browse.presentation.BrowseRouteScreen
 import com.waka.comic.feature.detail.presentation.DetailRouteScreen
 import com.waka.comic.feature.reader.presentation.ReaderRouteScreen
@@ -56,7 +56,8 @@ fun AppNavHost(
                     )
                 },
                 // Login đẩy lên trên Detail; đóng/thành công = popBackStack về đúng Detail (X-4).
-                onLoginRequired = { navController.navigate(Login) { launchSingleTop = true } }
+                onLoginRequired = { navController.navigate(Login) { launchSingleTop = true } },
+                onAuthorClick = { id -> navController.navigateIfResumed { navigate(AuthorRoute(id)) } }
             )
         }
         composable<ReaderRoute> { entry ->
@@ -91,8 +92,11 @@ fun AppNavHost(
                 onAuthorClick = { id -> navController.navigateIfResumed { navigate(AuthorRoute(id)) } },
             )
         }
-        composable<AuthorRoute> { entry ->
-            // TODO: implement later
+        composable<AuthorRoute> {
+            AuthorRouteScreen(
+                onClose = { navController.popBackStack() },
+                onMangaClick = { id -> navController.navigateIfResumed { navigate(DetailRoute(id)) } },
+            )
         }
         composable<Login> {
             LoginRoute(
