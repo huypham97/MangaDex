@@ -12,10 +12,13 @@ import com.waka.comic.core.image.CoverSize
 import com.waka.comic.core.image.ImageUrlBuilder
 import com.waka.comic.core.model.MangaListItem
 import com.waka.comic.feature.search.domain.model.AuthorItem
+import com.waka.comic.feature.search.domain.model.SearchHistoryItem
+import com.waka.comic.feature.search.domain.repository.SearchHistoryRepository
 import com.waka.comic.feature.search.domain.repository.SearchRepository
 import com.waka.comic.feature.search.presentation.SearchViewModel.Companion.MAX_QUERY_LENGTH
 import com.waka.comic.feature.search.presentation.SearchViewModel.Companion.SUGGEST_DEBOUNCE_MS
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -31,6 +34,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -47,6 +51,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class SearchViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val repository: SearchRepository,
+    private val historyRepository: SearchHistoryRepository,
     private val images: ImageUrlBuilder,
 ) : ViewModel() {
 
@@ -132,6 +137,10 @@ class SearchViewModel @Inject constructor(
         }
         .cachedIn(viewModelScope)
 
+    /** Lịch sử tìm kiếm (Room, mới nhất trước). Chỉ hiển thị ở trạng thái Idle. */
+    val history: StateFlow<List<SearchHistoryItem>> = historyRepository.observeHistory()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     /**
      * Thay thế ký tự xuống dòng \r, \n thành khoảng trắng.
      * Nếu người dùng gõ nội dung khác hoàn toàn với từ khóa đã submit trước đó,
@@ -153,6 +162,32 @@ class SearchViewModel @Inject constructor(
         // Nếu chuỗi hợp lệ, gán giá trị vào savedStateHandle cho cả KEY_QUERY và KEY_SUBMITTED để kích hoạt tải kết quả chính thức
         savedStateHandle[KEY_QUERY] = q
         savedStateHandle[KEY_SUBMITTED] = q
+        saveHistory(q)
+    }
+
+    /** Chạm chip lịch sử: điền từ khoá và tìm ngay (đồng thời đưa lên đầu lịch sử). */
+    fun onHistoryClick(keyword: String) {
+        savedStateHandle[KEY_QUERY] = normalize(keyword)
+        onSubmit()
+    }
+
+    fun onClearHistory() {
+        viewModelScope.launch { runRoom { historyRepository.clearHistory() } }
+    }
+
+    private fun saveHistory(keyword: String) {
+        viewModelScope.launch { runRoom { historyRepository.addKeyword(keyword) } }
+    }
+
+    /** Lỗi ghi/xoá Room không được làm sập app (lịch sử chỉ là tiện ích). */
+    private inline fun runRoom(block: () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // TODO: logging
+        }
     }
 
     /** Nút X (H10-9). */

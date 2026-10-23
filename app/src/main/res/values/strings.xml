@@ -119,6 +119,8 @@
     <string name="search_clear_cd">Xóa nội dung</string>
     <string name="search_tab_all">Tất cả</string>
     <string name="search_tab_authors">Tác giả</string>
+    <string name="search_history_title">Lịch sử tìm kiếm</string>
+    <string name="search_history_clear_cd">Xóa lịch sử tìm kiếm</string>
     <string name="search_empty">Không có kết quả tìm kiếm</string>
 
     <!-- Tủ truyện (PBI-15) -->
