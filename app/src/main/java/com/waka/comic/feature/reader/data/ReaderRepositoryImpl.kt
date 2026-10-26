@@ -26,6 +26,9 @@ class ReaderRepositoryImpl @Inject constructor(
     override suspend fun getChapter(chapterId: String): Resource<Chapter> =
         safeApiCall { api.getChapter(chapterId).data.toDomain() }
 
+    override suspend fun getReadChapterIds(mangaId: String): Resource<List<String>> =
+        safeApiCall { api.getReadMarkers(mangaId).data }
+
     override suspend fun getChapterFeed(
         mangaId: String,
         language: String?

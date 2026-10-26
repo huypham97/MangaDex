@@ -31,4 +31,6 @@ data class ReaderUiState(
     val isDrawerVisible: Boolean = false,
     /** `null` = theo độ sáng hệ thống cho tới khi người dùng chỉnh lần đầu. */
     val brightness: Float? = null,
+    /** Chương đã đọc (Room ∪ API) cho Mục lục (PBI-24). Rỗng khi chưa đăng nhập. */
+    val readChapterIds: Set<String> = emptySet(),
 )

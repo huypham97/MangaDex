@@ -57,9 +57,11 @@ fun DetailRouteScreen(
         if (errorMessage != null) snackbarHostState.showSnackbar(errorMessage)
     }
 
+    // D17: quay lại từ Reader/Custom Tab thì tải lại read markers. Bỏ qua lần resume đầu (ViewModel đã tự tải).
     var firstResume by remember { mutableStateOf(true) }
     LifecycleResumeEffect(Unit) {
         if (firstResume) firstResume = false else chapterViewModel.refreshReadMarkers()
+        detailViewModel.onResumed() // bỏ cờ pendingFollow nếu quay lại mà vẫn LoggedOut (B16-13)
         onPauseOrDispose { }
     }
 

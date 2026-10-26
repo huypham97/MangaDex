@@ -45,6 +45,7 @@ fun ChapterDrawer(
     chapters: List<Chapter>,
     currentChapterId: String,
     lastChapter: String?,
+    readChapterIds: Set<String>,
     onSelectChapter: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -91,7 +92,11 @@ fun ChapterDrawer(
                     text = chapterTitle(chapter),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                    color = if (isCurrent) WakaHomeAccent else MaterialTheme.colorScheme.onSurface,
+                    color = when {
+                        isCurrent -> WakaHomeAccent
+                        chapter.id in readChapterIds -> MaterialTheme.colorScheme.onSurfaceVariant
+                        else -> MaterialTheme.colorScheme.onSurface
+                    },
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier

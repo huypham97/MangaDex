@@ -40,6 +40,9 @@ interface ReadingHistoryDao {
     @Query("SELECT * FROM reading_history WHERE userId = :userId ORDER BY readAt DESC")
     fun observeByUser(userId: String): Flow<List<ReadingHistoryEntity>>
 
+    @Query("SELECT chapterId FROM reading_history WHERE userId = :userId AND mangaId = :mangaId")
+    fun observeReadChapterIds(userId: String, mangaId: String): Flow<List<String>>
+
     /** Xoá lịch sử của các truyện đã chọn (Tủ truyện → "Đang đọc" ở Giai đoạn 7). */
     @Query("DELETE FROM reading_history WHERE userId = :userId AND mangaId IN (:mangaIds)")
     suspend fun deleteByManga(userId: String, mangaIds: List<String>)

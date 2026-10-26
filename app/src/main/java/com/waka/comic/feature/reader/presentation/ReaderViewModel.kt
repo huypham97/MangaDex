@@ -5,8 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.waka.comic.core.common.Resource
 import com.waka.comic.core.common.UiState
+import com.waka.comic.core.database.ReadingHistoryDao
 import com.waka.comic.core.datastore.ReaderPreferences
 import com.waka.comic.core.image.ImageUrlBuilder
+import com.waka.comic.core.session.AuthState
+import com.waka.comic.core.session.SessionManager
+import com.waka.comic.core.session.isSameSession
 import com.waka.comic.feature.detail.domain.repository.DetailRepository
 import com.waka.comic.feature.reader.domain.model.ChapterPages
 import com.waka.comic.feature.reader.domain.repository.ReaderRepository
@@ -14,10 +18,18 @@ import com.waka.comic.feature.reader.domain.usecase.GetChapterPagesUseCase
 import com.waka.comic.feature.reader.domain.usecase.RecordChapterReadUseCase
 import com.waka.comic.feature.reader.domain.usecase.ResolveChapterNavigationUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -27,6 +39,7 @@ import javax.inject.Inject
  * Tải ba thứ song song, độc lập: ảnh chương (at-home), thông tin chương + Prev/Next/Mục lục, và tên truyện.
  * Không ghi read marker (D10, PBI-23).
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ReaderViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
@@ -36,6 +49,8 @@ class ReaderViewModel @Inject constructor(
     private val detailRepository: DetailRepository,
     private val readerPreferences: ReaderPreferences,
     private val recordChapterRead: RecordChapterReadUseCase,
+    private val readingHistoryDao: ReadingHistoryDao,
+    private val sessionManager: SessionManager,
     private val images: ImageUrlBuilder,
     private val clock: Clock,
 ) : ViewModel() {
@@ -52,9 +67,45 @@ class ReaderViewModel @Inject constructor(
     /** Đã ghi nhận chương này chưa: Thử lại/tải lại không gửi trùng. */
     private var readRecorded = false
 
+    /** Id chương đã đọc theo API; chỉ tải khi LoggedIn. Lỗi → giữ nguyên phần Room, không báo (D5). */
+    private val apiReadIds = MutableStateFlow<Set<String>>(emptySet())
+
     init {
         loadChapter()
         observeBrightness()
+        observeReadChapters()
+    }
+
+    /**
+     * PBI-24 (D3): Mục lục làm mờ chương đã đọc. `readIds = Room ∪ API`: hiện ngay từ Room, API về sau thì gộp thêm.
+     * Chưa đăng nhập → rỗng, không query Room, không gọi API (D4).
+     */
+    private fun observeReadChapters() {
+        val roomIds: Flow<Set<String>> = sessionManager.authState
+            .map { (it as? AuthState.LoggedIn)?.userId }
+            .distinctUntilChanged()
+            .flatMapLatest { userId ->
+                if (userId == null) {
+                    flowOf(emptySet())
+                } else {
+                    readingHistoryDao.observeReadChapterIds(userId, mangaId).map { it.toSet() }
+                }
+            }
+        viewModelScope.launch {
+            combine(sessionManager.authState, roomIds, apiReadIds) { auth, room, api ->
+                if (auth is AuthState.LoggedIn) room + api else emptySet()
+            }.collect { ids -> _uiState.update { it.copy(readChapterIds = ids) } }
+        }
+        viewModelScope.launch {
+            sessionManager.authState.distinctUntilChanged(::isSameSession).collectLatest { auth ->
+                apiReadIds.value = emptySet()
+                if (auth is AuthState.LoggedIn) {
+                    (readerRepository.getReadChapterIds(mangaId) as? Resource.Success)?.let {
+                        apiReadIds.value = it.data.toSet()
+                    }
+                }
+            }
+        }
     }
 
     fun loadChapter() {

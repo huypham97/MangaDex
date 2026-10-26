@@ -154,6 +154,7 @@ fun ReaderScreen(
                 chapters = navigation.chapters,
                 currentChapterId = uiState.chapter?.id.orEmpty(),
                 lastChapter = uiState.lastChapter,
+                readChapterIds = uiState.readChapterIds,
                 onSelectChapter = { id ->
                     onDismissDrawer()
                     if (id != uiState.chapter?.id) onSelectChapter(id)
