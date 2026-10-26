@@ -11,6 +11,7 @@ import com.waka.comic.feature.detail.domain.repository.DetailRepository
 import com.waka.comic.feature.reader.domain.model.ChapterPages
 import com.waka.comic.feature.reader.domain.repository.ReaderRepository
 import com.waka.comic.feature.reader.domain.usecase.GetChapterPagesUseCase
+import com.waka.comic.feature.reader.domain.usecase.RecordChapterReadUseCase
 import com.waka.comic.feature.reader.domain.usecase.ResolveChapterNavigationUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.coroutineScope
@@ -34,6 +35,7 @@ class ReaderViewModel @Inject constructor(
     private val readerRepository: ReaderRepository,
     private val detailRepository: DetailRepository,
     private val readerPreferences: ReaderPreferences,
+    private val recordChapterRead: RecordChapterReadUseCase,
     private val images: ImageUrlBuilder,
     private val clock: Clock,
 ) : ViewModel() {
@@ -46,6 +48,9 @@ class ReaderViewModel @Inject constructor(
 
     /** Lần tải at-home gần nhất, để kiểm tra hết hạn 15 phút (D4). */
     private var lastPages: ChapterPages? = null
+
+    /** Đã ghi nhận chương này chưa: Thử lại/tải lại không gửi trùng. */
+    private var readRecorded = false
 
     init {
         loadChapter()
@@ -67,12 +72,19 @@ class ReaderViewModel @Inject constructor(
         val state = when (val result = getChapterPages(chapterId)) {
             is Resource.Success -> {
                 lastPages = result.data
+                recordReadIfNeeded(result.data)
                 UiState.Content(result.data.toUi())
             }
 
             is Resource.Error -> UiState.Error(result.error)
         }
         _uiState.update { it.copy(pages = state) }
+    }
+
+    private fun recordReadIfNeeded(pages: ChapterPages) {
+        if (readRecorded || pages.data.isEmpty()) return
+        readRecorded = true
+        viewModelScope.launch { recordChapterRead(mangaId, chapterId) }
     }
 
     private suspend fun loadChapterAndNavigation() {

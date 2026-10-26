@@ -3,11 +3,15 @@ package com.waka.comic.core.network
 import com.waka.comic.core.network.dto.AtHomeResponseDto
 import com.waka.comic.core.network.dto.ChapterEntityResponseDto
 import com.waka.comic.core.network.dto.ChapterFeedResponseDto
+import com.waka.comic.core.network.dto.ChapterReadRequest
 import com.waka.comic.core.network.dto.MangaEntityResponseDto
 import com.waka.comic.core.network.dto.MangaListResponseDto
 import com.waka.comic.core.network.dto.ReadMarkersResponseDto
 import com.waka.comic.core.network.dto.StatisticsResponseDto
+import okhttp3.ResponseBody
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -76,6 +80,17 @@ interface MangaApi {
     @RequiresAuth
     @GET("manga/{id}/read")
     suspend fun getReadMarkers(@Path("id") id: String): ReadMarkersResponseDto
+
+    /**
+     * `POST /manga/{id}/read`: đánh dấu chương đã đọc (PBI-23). Cần Bearer, chỉ gọi khi đã đăng nhập.
+     * Trả [ResponseBody] để non-2xx ném `HttpException` (giống `FollowApi`); body không dùng.
+     */
+    @RequiresAuth
+    @POST("manga/{id}/read")
+    suspend fun markChapterRead(
+        @Path("id") mangaId: String,
+        @Body request: ChapterReadRequest,
+    ): ResponseBody
 
     /** `GET /chapter/{id}`: thông tin một chương (số chương, tập, tên, ngôn ngữ...). */
     @GET("chapter/{id}")
