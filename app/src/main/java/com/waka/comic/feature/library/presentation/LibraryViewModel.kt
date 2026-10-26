@@ -34,12 +34,14 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
@@ -135,13 +137,18 @@ class LibraryViewModel @Inject constructor(
      */
     private val deleting = MutableStateFlow(false)
 
+    private val tab = savedStateHandle.getStateFlow(KEY_TAB, LibraryTab.Following.name)
+
+    private fun tabOf(name: String?): LibraryTab =
+        LibraryTab.entries.firstOrNull { it.name == name } ?: LibraryTab.Following
+
     /**
      * **Trạng thái tổng hợp duy nhất của Giao diện (Nguồn chân lý UDF).**
      * Gom toàn bộ các cờ điều khiển giao diện thành một luồng duy nhất để đẩy xuống cho Jetpack Compose vẽ màn hình.
      */
     val uiState: StateFlow<LibraryUiState> =
-        combine(selectionActive, selectedIds, deleting) { active, ids, busy ->
-            LibraryUiState(active, ids.toSet(), busy)
+        combine(selectionActive, selectedIds, deleting, tab) { active, ids, busy, t ->
+            LibraryUiState(active, ids.toSet(), busy, tabOf(t))
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -149,8 +156,58 @@ class LibraryViewModel @Inject constructor(
                 selectionActive = savedStateHandle[KEY_SELECTION] ?: false,
                 selectedIds = savedStateHandle.get<ArrayList<String>>(KEY_SELECTED).orEmpty()
                     .toSet(),
+                tab = tabOf(savedStateHandle[KEY_TAB]),
             ),
         )
+
+    val reading: StateFlow<ReadingState> = sessionManager.authState
+        .map { (it as? AuthState.LoggedIn)?.userId }
+        .distinctUntilChanged()
+        .flatMapLatest { userId ->
+            if (userId == null) {
+                flowOf<ReadingState>(ReadingState.Content(emptyList()))
+            } else {
+                repository.observeReading(userId).map { list ->
+                    ReadingState.Content(
+                        list.map {
+                            ReadingItemUi(
+                                mangaId = it.mangaId,
+                                title = it.manga?.title,
+                                coverUrl = it.manga?.let { m ->
+                                    images.cover(
+                                        m.cover,
+                                        CoverSize.Small
+                                    )
+                                },
+                                readCount = it.readCount,
+                                totalChapters = it.totalChapters,
+                            )
+                        }
+                    )
+                }
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReadingState.Loading)
+
+    /** Đổi tab; khoá khi đang chọn/xoá ở "Đang theo dõi" (chế độ chọn chỉ thuộc tab đó). */
+    fun onTabSelected(target: LibraryTab) {
+        if (deleting.value || selectionActive.value) return
+        savedStateHandle[KEY_TAB] = target.name
+    }
+
+    /** D4: chỉ xoá trong Room. Room phát lại → danh sách này và carousel Home tự cập nhật. */
+    fun onRemoveReading(mangaId: String) {
+        val userId = (sessionManager.authState.value as? AuthState.LoggedIn)?.userId ?: return
+        viewModelScope.launch {
+            try {
+                repository.removeFromReading(userId, mangaId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // TODO
+            }
+        }
+    }
 
     // Luồng sự kiện một lần dùng Channel để bắn thông báo lỗi (như hiện Snackbar) lên UI mà không lo bị lặp khi xoay màn hình
     private val _events = Channel<LibraryEvent>(Channel.BUFFERED)
@@ -390,6 +447,7 @@ class LibraryViewModel @Inject constructor(
 
     private companion object {
         const val KEY_REMOVED = "libraryRemovedIds"
+        const val KEY_TAB = "libraryTab"
         const val KEY_SELECTION = "librarySelectionActive"
         const val KEY_SELECTED = "librarySelectedIds"
         const val MAX_PARALLEL_DELETES = 3 // Giới hạn tối đa 3 request gọi API song song

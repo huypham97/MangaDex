@@ -8,9 +8,23 @@ import com.waka.comic.core.model.MangaListItem
 @Immutable
 data class LibraryItemUi(val item: MangaListItem, val coverUrl: String?)
 
-enum class LibraryTab { Following }
+enum class LibraryTab { Reading, Following }
 
-val visibleTabs: List<LibraryTab> = listOf(LibraryTab.Following)
+val visibleTabs: List<LibraryTab> = listOf(LibraryTab.Reading, LibraryTab.Following)
+
+@Immutable
+data class ReadingItemUi(
+    val mangaId: String,
+    val title: String?,
+    val coverUrl: String?,
+    val readCount: Int,
+    val totalChapters: Int?,
+)
+
+sealed interface ReadingState {
+    data object Loading : ReadingState
+    data class Content(val items: List<ReadingItemUi>) : ReadingState
+}
 
 /**
  * Trạng thái giao diện của màn hình Tủ truyện
@@ -27,6 +41,7 @@ data class LibraryUiState(
     val selectionActive: Boolean = false,
     val selectedIds: Set<String> = emptySet(),
     val deleting: Boolean = false,
+    val tab: LibraryTab = LibraryTab.Following,
 )
 
 sealed interface LibraryEvent {

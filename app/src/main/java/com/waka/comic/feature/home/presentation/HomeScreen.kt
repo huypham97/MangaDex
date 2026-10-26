@@ -201,7 +201,7 @@ fun HomeScreen(
                         HomeSection(
                             state = shown.recent,
                             title = stringResource(R.string.home_section_recent),
-                            onShowAll = { onShowAll(HomeCategory.RECENT) },
+                            onShowAll = null,
                             onRetry = { onRetry(HomeCategory.RECENT) },
                         ) { MangaCarousel(it, onMangaClick) }
                     }

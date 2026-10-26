@@ -126,6 +126,11 @@
     <!-- Tủ truyện (PBI-15) -->
     <string name="library_title">Tủ truyện</string>
     <string name="library_tab_following">Đang theo dõi</string>
+    <string name="library_tab_reading">Đang đọc</string>
+    <string name="library_reading_progress">Đã đọc %1$d/%2$d chương</string>
+    <string name="library_reading_progress_unknown">Đang đọc: Chương %1$d</string>
+    <string name="library_reading_title_fallback">Truyện đã đọc</string>
+    <string name="library_reading_delete_cd">Xóa khỏi Đang đọc</string>
     <string name="library_empty">Chưa có nội dung nào.\nĐọc truyện trên WakaComic ngay nhé!</string>
     <string name="library_edit_cd">Chỉnh sửa</string>
     <string name="library_select_all">Chọn tất cả</string>

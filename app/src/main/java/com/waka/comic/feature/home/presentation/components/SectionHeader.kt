@@ -2,7 +2,9 @@ package com.waka.comic.feature.home.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -13,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.waka.comic.R
 import com.waka.comic.core.designsystem.theme.WakaHomeAccent
 import com.waka.comic.core.designsystem.theme.WakaTheme
@@ -21,7 +24,7 @@ import com.waka.comic.core.designsystem.theme.WakaTheme
 @Composable
 fun SectionHeader(
     title: String,
-    onShowAll: () -> Unit,
+    onShowAll: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -37,12 +40,16 @@ fun SectionHeader(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        TextButton(onClick = onShowAll) {
-            Text(
-                text = stringResource(R.string.home_show_all),
-                style = MaterialTheme.typography.bodyMedium,
-                color = WakaHomeAccent,
-            )
+        if (onShowAll != null) {
+            TextButton(onClick = onShowAll) {
+                Text(
+                    text = stringResource(R.string.home_show_all),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = WakaHomeAccent,
+                )
+            }
+        } else {
+            Spacer(Modifier.height(40.dp)) // giữ chiều cao header như khi có nút
         }
     }
 }

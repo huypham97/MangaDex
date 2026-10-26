@@ -23,6 +23,9 @@ data class ReadingHistoryEntity(
     val readAt: Long,
 )
 
+/** Tiến độ một truyện: số chương đã đọc (trong Room) và lần đọc gần nhất. Dùng cho tab "Đang đọc" (PBI-25). */
+data class ReadingProgressRow(val mangaId: String, val readCount: Int, val lastReadAt: Long)
+
 /** [upsert]/[deleteAll] cho Auth; [recentMangaIds] cho Trang chủ ("Nội dung vừa xem"). Ghi lịch sử: PBI-23. */
 @Dao
 interface ReadingHistoryDao {
@@ -39,6 +42,15 @@ interface ReadingHistoryDao {
     /** Toàn bộ lịch sử của [userId], lần đọc gần nhất trước (Giai đoạn 7: "Đang đọc", làm mờ chương). */
     @Query("SELECT * FROM reading_history WHERE userId = :userId ORDER BY readAt DESC")
     fun observeByUser(userId: String): Flow<List<ReadingHistoryEntity>>
+
+    /** Như [recentMangaIds] nhưng là Flow: Trang chủ tự cập nhật khi Reader ghi hoặc khi xoá khỏi "Đang đọc". */
+    @Query("SELECT mangaId FROM reading_history WHERE userId = :userId GROUP BY mangaId ORDER BY MAX(readAt) DESC LIMIT :limit")
+    fun observeRecentMangaIds(userId: String, limit: Int): Flow<List<String>>
+
+    /** Mỗi truyện một dòng: số chương đã đọc + lần đọc gần nhất, mới nhất trước, tối đa [limit] truyện. */
+    @Query("SELECT mangaId, COUNT(chapterId) AS readCount, MAX(readAt) AS lastReadAt FROM reading_history " +
+            "WHERE userId = :userId GROUP BY mangaId ORDER BY lastReadAt DESC LIMIT :limit")
+    fun observeReadingProgress(userId: String, limit: Int): Flow<List<ReadingProgressRow>>
 
     @Query("SELECT chapterId FROM reading_history WHERE userId = :userId AND mangaId = :mangaId")
     fun observeReadChapterIds(userId: String, mangaId: String): Flow<List<String>>

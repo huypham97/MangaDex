@@ -26,7 +26,7 @@ import com.waka.comic.core.designsystem.theme.WakaTheme
 fun <T> HomeSection(
     state: UiState<List<T>>,
     title: String,
-    onShowAll: () -> Unit,
+    onShowAll: (() -> Unit)?,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable (List<T>) -> Unit,

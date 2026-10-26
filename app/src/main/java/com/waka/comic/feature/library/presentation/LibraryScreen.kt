@@ -64,6 +64,7 @@ import com.waka.comic.core.paging.PagingFooter
 import com.waka.comic.feature.library.presentation.components.LibraryHeader
 import com.waka.comic.feature.library.presentation.components.LibrarySelectionHeader
 import com.waka.comic.feature.library.presentation.components.LibraryTestTags
+import com.waka.comic.feature.library.presentation.components.ReadingTab
 
 /**
  * Tủ truyện (stateless). Loading → skeleton, Error → [FullScreenError], rỗng → [EmptyView].
@@ -74,6 +75,9 @@ import com.waka.comic.feature.library.presentation.components.LibraryTestTags
 fun LibraryScreen(
     uiState: LibraryUiState,
     items: LazyPagingItems<LibraryItemUi>,
+    reading: ReadingState,
+    onTabSelect: (LibraryTab) -> Unit,
+    onRemoveReading: (String) -> Unit,
     snackbarHostState: SnackbarHostState,
     onMangaClick: (String) -> Unit,
     onEnterSelection: () -> Unit,
@@ -92,6 +96,7 @@ fun LibraryScreen(
     // Back thoát chế độ chọn; đang xóa thì nuốt Back, không hủy lô giữa chừng (B15-27).
     BackHandler(enabled = uiState.selectionActive) { if (!uiState.deleting) onExitSelection() }
 
+    val onFollowing = uiState.tab == LibraryTab.Following
     // ID truyện thực tế đã được load về
     val loadedIds = items.itemSnapshotList.items.map { it.item.id }
     // Có phải tất cả các truyện đang thấy trên màn hình đều đã được người dùng tích chọn hay chưa
@@ -121,90 +126,111 @@ fun LibraryScreen(
                 )
             } else {
                 LibraryHeader(
-                    showEdit = items.itemCount > 0,
+                    showEdit = onFollowing && items.itemCount > 0,
                     onEdit = onEnterSelection,
                 )
             }
             if (visibleTabs.size > 1) {
                 val tabs = remember { visibleTabs.map { ChipOption(it.name, it.name) } }
-                ScrollableTabs(tabs = tabs, selectedId = visibleTabs.first().name, onSelect = {})
+                ScrollableTabs(
+                    tabs = tabs,
+                    selectedId = uiState.tab.name,
+                    // Đang chọn/xoá thì khoá chuyển tab (chế độ chọn chỉ thuộc "Đang theo dõi").
+                    onSelect = { id ->
+                        if (!uiState.selectionActive && !uiState.deleting) {
+                            LibraryTab.entries.firstOrNull { it.name == id }?.let(onTabSelect)
+                        }
+                    },
+                )
             }
-            LabeledPullToRefresh(
-                isRefreshing = pulling,
-                onRefresh = {
-                    pulling = true
-                    items.refresh()
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-            ) {
-                when {
-                    sessionError -> Box(Modifier.fillMaxSize())
-                    refresh is LoadState.Loading -> SkeletonRows()
-                    refresh is LoadState.Error && items.itemCount == 0 -> FullScreenError(
-                        message = ErrorMapper.map(refresh.error).asMessage(),
-                        onRetry = { items.retry() },
-                    )
+            if (!onFollowing) {
+                ReadingTab(
+                    state = reading,
+                    onItemClick = onMangaClick,
+                    onDeleteClick = onRemoveReading,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                )
+            } else {
+                LabeledPullToRefresh(
+                    isRefreshing = pulling,
+                    onRefresh = {
+                        pulling = true
+                        items.refresh()
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                ) {
+                    when {
+                        sessionError -> Box(Modifier.fillMaxSize())
+                        refresh is LoadState.Loading -> SkeletonRows()
+                        refresh is LoadState.Error && items.itemCount == 0 -> FullScreenError(
+                            message = ErrorMapper.map(refresh.error).asMessage(),
+                            onRetry = { items.retry() },
+                        )
 
-                    items.itemCount == 0 && refresh is LoadState.NotLoading -> EmptyView(
-                        message = stringResource(R.string.library_empty),
-                        icon = {
-                            Icon(
-                                Icons.AutoMirrored.Filled.LibraryBooks,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(56.dp),
-                            )
-                        },
-                    )
+                        items.itemCount == 0 && refresh is LoadState.NotLoading -> EmptyView(
+                            message = stringResource(R.string.library_empty),
+                            icon = {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.LibraryBooks,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(56.dp),
+                                )
+                            },
+                        )
 
-                    else -> LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(vertical = 8.dp),
-                    ) {
-                        items(
-                            count = items.itemCount,
-                            key = items.itemKey { it.item.id }) { index ->
-                            items[index]?.let { ui ->
-                                val id = ui.item.id
-                                val subtitle =
-                                    ui.item.authors.joinToString(", ") { it.name }.ifBlank { null }
-                                if (uiState.selectionActive) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Checkbox(
-                                            checked = id in uiState.selectedIds,
-                                            onCheckedChange = { onToggle(id) },
-                                            colors = CheckboxDefaults.colors(checkedColor = WakaHomeAccent),
-                                            modifier = Modifier.padding(start = 8.dp),
-                                        )
+                        else -> LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(vertical = 8.dp),
+                        ) {
+                            items(
+                                count = items.itemCount,
+                                key = items.itemKey { it.item.id }) { index ->
+                                items[index]?.let { ui ->
+                                    val id = ui.item.id
+                                    val subtitle =
+                                        ui.item.authors.joinToString(", ") { it.name }
+                                            .ifBlank { null }
+                                    if (uiState.selectionActive) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Checkbox(
+                                                checked = id in uiState.selectedIds,
+                                                onCheckedChange = { onToggle(id) },
+                                                colors = CheckboxDefaults.colors(checkedColor = WakaHomeAccent),
+                                                modifier = Modifier.padding(start = 8.dp),
+                                            )
+                                            MangaListRow(
+                                                coverUrl = ui.coverUrl,
+                                                title = ui.item.title,
+                                                subtitle = subtitle,
+                                                onClick = { onToggle(id) },
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .testTag(LibraryTestTags.Row),
+                                            )
+                                        }
+                                    } else {
                                         MangaListRow(
                                             coverUrl = ui.coverUrl,
                                             title = ui.item.title,
                                             subtitle = subtitle,
-                                            onClick = { onToggle(id) },
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .testTag(LibraryTestTags.Row),
+                                            onClick = { onMangaClick(id) },
+                                            modifier = Modifier.testTag(LibraryTestTags.Row),
                                         )
                                     }
-                                } else {
-                                    MangaListRow(
-                                        coverUrl = ui.coverUrl,
-                                        title = ui.item.title,
-                                        subtitle = subtitle,
-                                        onClick = { onMangaClick(id) },
-                                        modifier = Modifier.testTag(LibraryTestTags.Row),
-                                    )
                                 }
                             }
-                        }
-                        item(key = "footer") {
-                            PagingFooter(
-                                loadState = items.loadState.append,
-                                onRetry = { items.retry() },
-                            )
+                            item(key = "footer") {
+                                PagingFooter(
+                                    loadState = items.loadState.append,
+                                    onRetry = { items.retry() },
+                                )
+                            }
                         }
                     }
                 }
@@ -299,6 +325,9 @@ private fun LibraryContentPreview() {
         LibraryScreen(
             uiState = LibraryUiState(),
             items = previewPagingItems(sampleLibraryItems()),
+            reading = ReadingState.Content(emptyList()),
+            onTabSelect = {},
+            onRemoveReading = {},
             snackbarHostState = remember { SnackbarHostState() },
             onMangaClick = {},
             onEnterSelection = {},
@@ -321,6 +350,9 @@ private fun LibrarySelectionMultiplePreview() {
                 selectedIds = items.take(3).map { it.item.id }.toSet(),
             ),
             items = previewPagingItems(items),
+            reading = ReadingState.Content(emptyList()),
+            onTabSelect = {},
+            onRemoveReading = {},
             snackbarHostState = remember { SnackbarHostState() },
             onMangaClick = {},
             onEnterSelection = {},

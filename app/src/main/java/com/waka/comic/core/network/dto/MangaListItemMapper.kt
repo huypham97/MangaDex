@@ -23,5 +23,6 @@ fun MangaDto.toListItem(): MangaListItem {
         tags = tags,
         status = MangaStatus.fromApi(attributes.status),
         contentRating = ContentRating.fromApi(attributes.contentRating),
+        lastChapter = attributes.lastChapter,
     )
 }

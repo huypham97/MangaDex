@@ -21,6 +21,7 @@ fun LibraryRouteScreen(
 ) {
     val uiState = viewModel.uiState.collectAsStateWithLifecycle().value
     val items = viewModel.items.collectAsLazyPagingItems()
+    val reading = viewModel.reading.collectAsStateWithLifecycle().value
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
 
@@ -49,6 +50,9 @@ fun LibraryRouteScreen(
     LibraryScreen(
         uiState = uiState,
         items = items,
+        reading = reading,
+        onTabSelect = viewModel::onTabSelected,
+        onRemoveReading = viewModel::onRemoveReading,
         snackbarHostState = snackbarHostState,
         onMangaClick = onMangaClick,
         onEnterSelection = viewModel::onEnterSelection,
