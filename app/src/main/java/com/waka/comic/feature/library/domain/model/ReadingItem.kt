@@ -14,4 +14,5 @@ data class ReadingItem(
     val manga: MangaListItem?,
     val readCount: Int,
     val totalChapters: Int?,
+    val currentChapter: String? = null,
 )

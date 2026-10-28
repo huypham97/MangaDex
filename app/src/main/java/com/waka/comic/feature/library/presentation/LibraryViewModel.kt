@@ -181,6 +181,7 @@ class LibraryViewModel @Inject constructor(
                                 },
                                 readCount = it.readCount,
                                 totalChapters = it.totalChapters,
+                                currentChapter = it.currentChapter,
                             )
                         }
                     )
@@ -195,16 +196,34 @@ class LibraryViewModel @Inject constructor(
         savedStateHandle[KEY_TAB] = target.name
     }
 
-    /** D4: chỉ xoá trong Room. Room phát lại → danh sách này và carousel Home tự cập nhật. */
-    fun onRemoveReading(mangaId: String) {
+    /**
+     * D4: xoá các truyện đã chọn khỏi "Đang đọc" CHỈ trong Room (không gọi API). Room phát lại → danh sách này và
+     * carousel Home tự cập nhật.
+     */
+    private fun deleteReadingSelected() {
         val userId = (sessionManager.authState.value as? AuthState.LoggedIn)?.userId ?: return
-        viewModelScope.launch {
+        val ids = uiState.value.selectedIds.toList()
+        if (ids.isEmpty()) return
+        deleting.value = true
+        val epoch = sessionEpoch
+        deleteJob = viewModelScope.launch {
             try {
-                repository.removeFromReading(userId, mangaId)
+                repository.removeFromReading(userId, ids)
+                if (epoch == sessionEpoch) {
+                    savedStateHandle[KEY_SELECTED] = ArrayList<String>()
+                    savedStateHandle[KEY_SELECTION] = false
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // TODO
+                if (epoch == sessionEpoch) _events.trySend(
+                    LibraryEvent.DeleteFailed(
+                        ids.size,
+                        null,
+                    )
+                )
+            } finally {
+                if (epoch == sessionEpoch) deleting.value = false
             }
         }
     }
@@ -285,6 +304,9 @@ class LibraryViewModel @Inject constructor(
     /** Người dùng xác nhận bấm nút "Đồng ý xóa" từ hộp thoại Pop-up */
     fun onConfirmDelete() {
         if (deleting.value) return // Khóa chống Spam: Người dùng sốt ruột bấm 2-3 lần liên tiếp chỉ chạy 1 lô duy nhất
+
+        if (tabOf(savedStateHandle[KEY_TAB]) == LibraryTab.Reading) return deleteReadingSelected()
+
         val ids = uiState.value.selectedIds.toList()
         if (ids.isEmpty()) return
         deleting.value = true // Khóa giao diện, hiện vòng xoay Loading bận

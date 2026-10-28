@@ -10,6 +10,7 @@ import com.waka.comic.core.network.MangaApi
 import com.waka.comic.core.network.dto.toDomain
 import com.waka.comic.core.paging.OffsetPage
 import com.waka.comic.core.paging.OffsetPagingSource
+import com.waka.comic.feature.detail.domain.model.ChapterEdges
 import com.waka.comic.feature.detail.domain.model.SortOrder
 import com.waka.comic.feature.detail.domain.repository.ChapterRepository
 import kotlinx.coroutines.flow.Flow
@@ -58,6 +59,28 @@ class ChapterRepositoryImpl @Inject constructor(
             }
         }
     ).flow
+
+    override suspend fun getChapterEdges(mangaId: String): Resource<ChapterEdges> = safeApiCall {
+        for (languages in LANGUAGE_FALLBACK) {
+            val latest =
+                api.getFeed(mangaId, limit = 1, translatedLanguage = languages, orderChapter = DESC)
+            if (latest.total <= 0) continue
+            val latestId = latest.data.firstOrNull()?.id
+            val firstId = if (latest.total == 1) {
+                latestId
+            }
+            else {
+                api.getFeed(
+                    mangaId,
+                    limit = 1,
+                    translatedLanguage = languages,
+                    orderChapter = ASC
+                ).data.firstOrNull()?.id
+            }
+            return@safeApiCall ChapterEdges(firstId, latestId)
+        }
+        ChapterEdges(null, null)
+    }
 
     override suspend fun getReadChapterIds(mangaId: String): Resource<List<String>> =
         safeApiCall { api.getReadMarkers(mangaId).data }

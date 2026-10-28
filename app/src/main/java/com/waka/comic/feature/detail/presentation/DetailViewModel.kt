@@ -3,6 +3,7 @@ package com.waka.comic.feature.detail.presentation
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.waka.comic.R
 import com.waka.comic.core.common.AppError
 import com.waka.comic.core.common.Resource
 import com.waka.comic.core.common.UiState
@@ -149,7 +150,10 @@ class DetailViewModel @Inject constructor(
                 if (target) followRepository.follow(mangaId) else followRepository.unfollow(mangaId)
             if (epoch != sessionEpoch) return@launch
             when (result) {
-                is Resource.Success -> setFollow(if (target) FollowUiState.Following else FollowUiState.NotFollowing)
+                is Resource.Success -> {
+                    setFollow(if (target) FollowUiState.Following else FollowUiState.NotFollowing)
+                    _events.trySend(DetailEvent.ShownMessage(if (target) R.string.follow_added else R.string.follow_removed))
+                }
                 is Resource.Error -> onFollowFailed(
                     target,
                     result.error,

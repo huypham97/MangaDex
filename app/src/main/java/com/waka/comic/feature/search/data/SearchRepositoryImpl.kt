@@ -59,6 +59,27 @@ class SearchRepositoryImpl @Inject constructor(
         },
     ).flow
 
+    override suspend fun getTopManga(limit: Int): Resource<List<MangaListItem>> = safeApiCall {
+        statsEnricher.enrich(
+            mangaApi.getMangaList(
+                limit = limit,
+                orderFollowedCount = DESC,
+                hasAvailableChapters = CatalogConfig.hasAvailableChaptersParam,
+            ).data.map { it.toListItem() },
+        )
+    }
+
+    override suspend fun getRecommendedManga(limit: Int): Resource<List<MangaListItem>> =
+        safeApiCall {
+            statsEnricher.enrich(
+                mangaApi.getMangaList(
+                    limit = limit,
+                    orderRating = DESC,
+                    hasAvailableChapters = CatalogConfig.hasAvailableChaptersParam,
+                ).data.map { it.toListItem() },
+            )
+        }
+
     override fun searchAuthors(query: String): Flow<PagingData<AuthorItem>> = Pager(
         config = pagingConfig(),
         pagingSourceFactory = {

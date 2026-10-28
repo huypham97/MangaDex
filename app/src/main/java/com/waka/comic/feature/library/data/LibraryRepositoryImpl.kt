@@ -71,13 +71,19 @@ class LibraryRepositoryImpl @Inject constructor(
                 // API trả thành công mà thiếu id = bị lọc rating/đã xoá → ẩn. API lỗi → giữ dòng dự phòng.
                 if (manga == null && fetched) return@mapNotNull null
                 if (manga != null && !manga.isVisible()) return@mapNotNull null
-                ReadingItem(row.mangaId, manga, row.readCount, manga?.lastChapter.toChapterTotal())
+                ReadingItem(
+                    mangaId = row.mangaId,
+                    manga = manga,
+                    readCount = row.readCount,
+                    totalChapters = manga?.lastChapter.toChapterTotal(),
+                    currentChapter = row.lastChapterNumber,
+                )
             }
         }
     }
 
-    override suspend fun removeFromReading(userId: String, mangaId: String) {
-        readingHistoryDao.deleteByManga(userId, listOf(mangaId))
+    override suspend fun removeFromReading(userId: String, mangaIds: List<String>) {
+        readingHistoryDao.deleteByManga(userId, mangaIds)
     }
 
     /**

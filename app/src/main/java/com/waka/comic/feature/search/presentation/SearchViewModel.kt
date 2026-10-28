@@ -20,6 +20,8 @@ import com.waka.comic.feature.search.presentation.SearchViewModel.Companion.SUGG
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -137,6 +139,42 @@ class SearchViewModel @Inject constructor(
         }
         .cachedIn(viewModelScope)
 
+    private val discoverTick = MutableStateFlow(0)
+
+    /**
+     * Khối "TOP truyện tìm kiếm" + "Nên đọc" ở trạng thái Idle (API public). Chỉ tải khi màn đang hiển thị; hai request
+     * chạy song song. Cả hai lỗi → Error (có nút thử lại), một lỗi → phần còn lại vẫn hiện.
+     */
+    val discover: StateFlow<UiState<SearchDiscover>> = discoverTick
+        .flatMapLatest {
+            flow {
+                emit(UiState.Loading)
+                val (top, recommended) = coroutineScope {
+                    val t = async { repository.getTopManga(DISCOVER_LIMIT) }
+                    val r = async { repository.getRecommendedManga(DISCOVER_LIMIT) }
+                    t.await() to r.await()
+                }
+                emit(
+                    if (top is Resource.Error && recommended is Resource.Error) {
+                        UiState.Error(top.error)
+                    } else {
+                        UiState.Content(
+                            SearchDiscover(
+                                top = (top as? Resource.Success)?.data.orEmpty().map { it.toUi() },
+                                recommended = (recommended as? Resource.Success)?.data.orEmpty()
+                                    .map { it.toUi() },
+                            )
+                        )
+                    }
+                )
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState.Loading)
+
+    fun retryDiscover() {
+        discoverTick.value += 1
+    }
+
     /** Lịch sử tìm kiếm (Room, mới nhất trước). Chỉ hiển thị ở trạng thái Idle. */
     val history: StateFlow<List<SearchHistoryItem>> = historyRepository.observeHistory()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -247,6 +285,7 @@ class SearchViewModel @Inject constructor(
         const val KEY_TAB = "searchTab"
         const val SUGGEST_DEBOUNCE_MS = 400L
         const val SUGGEST_LIMIT = 10
+        const val DISCOVER_LIMIT = 10
         const val MAX_QUERY_LENGTH = 100
         val WHITESPACE = Regex("\\s+")
     }

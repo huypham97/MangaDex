@@ -1,6 +1,8 @@
 package com.waka.comic.app.navigation
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
@@ -82,6 +84,9 @@ fun MainShell(
 
     Scaffold(
         modifier = modifier,
+        // Không chừa status bar ở đây: nền của từng tab phải vẽ xuyên qua (giống DetailScreen).
+        // Mỗi màn con tự chừa status bar cho nội dung; NavigationBar tự lo inset phía dưới.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             NavigationBar {
                 TopLevelTab.entries.forEach { tab ->
@@ -107,7 +112,7 @@ fun MainShell(
         NavHost(
             navController = tabNavController,
             startDestination = HomeGraph,
-            modifier = Modifier.padding(padding),
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             navigation<HomeGraph>(startDestination = HomeTab) {
                 composable<HomeTab> {

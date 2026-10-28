@@ -22,11 +22,14 @@ fun SearchRouteScreen(
     val manga = viewModel.resultsManga.collectAsLazyPagingItems()
     val authors = viewModel.resultsAuthors.collectAsLazyPagingItems()
     val history = viewModel.history.collectAsStateWithLifecycle().value
+    val discover = viewModel.discover.collectAsStateWithLifecycle().value
     SearchScreen(
         uiState = uiState,
         manga = manga,
         authors = authors,
         history = history,
+        discover = discover,
+        onRetryDiscover = viewModel::retryDiscover,
         onHistoryClick = viewModel::onHistoryClick,
         onClearHistory = viewModel::onClearHistory,
         onQueryChange = viewModel::onQueryChange,

@@ -77,6 +77,8 @@ fun DetailScreen(
     onBack: () -> Unit,
     onReadFirstChapter: () -> Unit,
     onReadLatestChapter: () -> Unit,
+    readFirstEnabled: Boolean,
+    readLatestEnabled: Boolean,
     onRetryManga: () -> Unit,
     onRetryStats: () -> Unit,
     chaptersState: ChapterListUiState,
@@ -123,6 +125,8 @@ fun DetailScreen(
                             uiState = uiState,
                             onReadFirstChapter = onReadFirstChapter,
                             onReadLatestChapter = onReadLatestChapter,
+                            readFirstEnabled = readFirstEnabled,
+                            readLatestEnabled = readLatestEnabled,
                             onRetryStats = onRetryStats,
                             onAuthorClick = onAuthorClick,
                         )
@@ -166,6 +170,8 @@ fun MangaContent(
     uiState: DetailUiState,
     onReadFirstChapter: () -> Unit,
     onReadLatestChapter: () -> Unit,
+    readFirstEnabled: Boolean,
+    readLatestEnabled: Boolean,
     onRetryStats: () -> Unit,
     onAuthorClick: (String) -> Unit,
 ) {
@@ -184,7 +190,8 @@ fun MangaContent(
                 ActionButtons(
                     onReadFirst = onReadFirstChapter,
                     onReadLatest = onReadLatestChapter,
-                    enabled = false,
+                    readFirstEnabled = readFirstEnabled,
+                    readLatestEnabled = readLatestEnabled,
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (manga.authors.isNotEmpty()) {
@@ -284,6 +291,8 @@ fun DetailScreenPreview() {
             onFollowClick = {},
             onAuthorClick = {},
             snackbarHostState = SnackbarHostState(),
+            readFirstEnabled = true,
+            readLatestEnabled = false,
         )
     }
 }

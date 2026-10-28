@@ -13,5 +13,11 @@ interface SearchRepository {
     /** Kết quả truyện phân trang, `order[relevance]=desc`. */
     fun searchManga(query: String): Flow<PagingData<MangaListItem>>
 
+    /** "TOP truyện tìm kiếm": nhiều người theo dõi nhất, kèm statistics. */
+    suspend fun getTopManga(limit: Int = 10): Resource<List<MangaListItem>>
+
+    /** "Nên đọc": điểm đánh giá cao nhất, kèm statistics. */
+    suspend fun getRecommendedManga(limit: Int = 10): Resource<List<MangaListItem>>
+
     fun searchAuthors(query: String): Flow<PagingData<AuthorItem>>
 }

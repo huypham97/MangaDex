@@ -135,7 +135,12 @@ class ReaderViewModel @Inject constructor(
     private fun recordReadIfNeeded(pages: ChapterPages) {
         if (readRecorded || pages.data.isEmpty()) return
         readRecorded = true
-        viewModelScope.launch { recordChapterRead(mangaId, chapterId) }
+        viewModelScope.launch {
+            // Số chương để Tủ truyện hiện "Đang đọc: Chương N". Chưa có thì lấy nhanh; lỗi → null, vẫn ghi lịch sử.
+            val number = _uiState.value.chapter?.number
+                ?: (readerRepository.getChapter(chapterId) as? Resource.Success)?.data?.number
+            recordChapterRead(mangaId, chapterId, number)
+        }
     }
 
     private suspend fun loadChapterAndNavigation() {

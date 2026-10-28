@@ -1,5 +1,6 @@
 package com.waka.comic.feature.detail.presentation
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.waka.comic.core.common.AppError
 
@@ -26,5 +27,6 @@ sealed interface FollowUiState {
 /** Sự kiện một lần của màn Chi tiết. */
 sealed interface DetailEvent {
     data class ShowError(val error: AppError) : DetailEvent
+    data class ShownMessage(@StringRes val messageRes: Int): DetailEvent
     data object OpenLogin : DetailEvent
 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material3.Checkbox
@@ -35,6 +36,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -58,6 +61,8 @@ import com.waka.comic.core.designsystem.preview.previewPagingItems
 import com.waka.comic.core.designsystem.preview.sampleLibraryItems
 import com.waka.comic.core.designsystem.theme.WakaHomeAccent
 import com.waka.comic.core.designsystem.theme.WakaHomeBackground
+import com.waka.comic.core.designsystem.theme.WakaHomeGradientTop
+import com.waka.comic.core.designsystem.theme.WakaHomePanel
 import com.waka.comic.core.designsystem.theme.WakaTheme
 import com.waka.comic.core.network.ErrorMapper
 import com.waka.comic.core.paging.PagingFooter
@@ -65,6 +70,8 @@ import com.waka.comic.feature.library.presentation.components.LibraryHeader
 import com.waka.comic.feature.library.presentation.components.LibrarySelectionHeader
 import com.waka.comic.feature.library.presentation.components.LibraryTestTags
 import com.waka.comic.feature.library.presentation.components.ReadingTab
+
+private val PanelShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
 
 /**
  * Tủ truyện (stateless). Loading → skeleton, Error → [FullScreenError], rỗng → [EmptyView].
@@ -77,7 +84,6 @@ fun LibraryScreen(
     items: LazyPagingItems<LibraryItemUi>,
     reading: ReadingState,
     onTabSelect: (LibraryTab) -> Unit,
-    onRemoveReading: (String) -> Unit,
     snackbarHostState: SnackbarHostState,
     onMangaClick: (String) -> Unit,
     onEnterSelection: () -> Unit,
@@ -97,8 +103,9 @@ fun LibraryScreen(
     BackHandler(enabled = uiState.selectionActive) { if (!uiState.deleting) onExitSelection() }
 
     val onFollowing = uiState.tab == LibraryTab.Following
+    val readingIds = (reading as? ReadingState.Content)?.items.orEmpty().map { it.mangaId }
     // ID truyện thực tế đã được load về
-    val loadedIds = items.itemSnapshotList.items.map { it.item.id }
+    val loadedIds = if (onFollowing) items.itemSnapshotList.items.map { it.item.id } else readingIds
     // Có phải tất cả các truyện đang thấy trên màn hình đều đã được người dùng tích chọn hay chưa
     val allSelected = loadedIds.isNotEmpty() && loadedIds.all { it in uiState.selectedIds }
     val sessionError = (refresh as? LoadState.Error)?.error?.let(ErrorMapper::map)
@@ -109,6 +116,19 @@ fun LibraryScreen(
             .fillMaxSize()
             .background(WakaHomeBackground)
     ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(200.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            WakaHomeGradientTop,
+                            WakaHomeBackground,
+                        )
+                    )
+                )
+        )
         Column(
             Modifier
                 .fillMaxSize()
@@ -125,16 +145,27 @@ fun LibraryScreen(
                     onClose = onExitSelection,
                 )
             } else {
+                val hasItems = if (onFollowing) items.itemCount > 0 else readingIds.isNotEmpty()
                 LibraryHeader(
-                    showEdit = onFollowing && items.itemCount > 0,
+                    showEdit = hasItems,
                     onEdit = onEnterSelection,
                 )
             }
             if (visibleTabs.size > 1) {
-                val tabs = remember { visibleTabs.map { ChipOption(it.name, it.name) } }
+                val tabs = listOf(
+                    ChipOption(
+                        LibraryTab.Reading.name,
+                        stringResource(R.string.library_tab_reading)
+                    ),
+                    ChipOption(
+                        LibraryTab.Following.name,
+                        stringResource(R.string.library_tab_following)
+                    ),
+                )
                 ScrollableTabs(
                     tabs = tabs,
                     selectedId = uiState.tab.name,
+                    equalWidth = true,
                     // Đang chọn/xoá thì khoá chuyển tab (chế độ chọn chỉ thuộc "Đang theo dõi").
                     onSelect = { id ->
                         if (!uiState.selectionActive && !uiState.deleting) {
@@ -146,11 +177,15 @@ fun LibraryScreen(
             if (!onFollowing) {
                 ReadingTab(
                     state = reading,
+                    selectionActive = uiState.selectionActive,
+                    selectedIds = uiState.selectedIds,
                     onItemClick = onMangaClick,
-                    onDeleteClick = onRemoveReading,
+                    onToggle = onToggle,
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .clip(PanelShape)
+                        .background(WakaHomePanel),
                 )
             } else {
                 LabeledPullToRefresh(
@@ -161,7 +196,9 @@ fun LibraryScreen(
                     },
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .clip(PanelShape)
+                        .background(WakaHomePanel),
                 ) {
                     when {
                         sessionError -> Box(Modifier.fillMaxSize())
@@ -327,7 +364,6 @@ private fun LibraryContentPreview() {
             items = previewPagingItems(sampleLibraryItems()),
             reading = ReadingState.Content(emptyList()),
             onTabSelect = {},
-            onRemoveReading = {},
             snackbarHostState = remember { SnackbarHostState() },
             onMangaClick = {},
             onEnterSelection = {},
@@ -352,7 +388,6 @@ private fun LibrarySelectionMultiplePreview() {
             items = previewPagingItems(items),
             reading = ReadingState.Content(emptyList()),
             onTabSelect = {},
-            onRemoveReading = {},
             snackbarHostState = remember { SnackbarHostState() },
             onMangaClick = {},
             onEnterSelection = {},

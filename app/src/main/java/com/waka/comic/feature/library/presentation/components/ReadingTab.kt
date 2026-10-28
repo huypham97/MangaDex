@@ -2,22 +2,26 @@ package com.waka.comic.feature.library.presentation.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.waka.comic.R
 import com.waka.comic.core.designsystem.component.EmptyView
 import com.waka.comic.core.designsystem.component.MangaListRow
+import com.waka.comic.core.designsystem.theme.WakaHomeAccent
 import com.waka.comic.feature.library.presentation.ReadingItemUi
 import com.waka.comic.feature.library.presentation.ReadingState
 import com.waka.comic.feature.library.presentation.SkeletonRows
@@ -29,12 +33,14 @@ import com.waka.comic.feature.library.presentation.SkeletonRows
 @Composable
 fun ReadingTab(
     state: ReadingState,
+    selectionActive: Boolean,
+    selectedIds: Set<String>,
     onItemClick: (String) -> Unit,
-    onDeleteClick: (String) -> Unit,
+    onToggle: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when {
-        state is ReadingState.Loading -> ReadingSkeleton(modifier)
+        state is ReadingState.Loading -> Box(modifier) { SkeletonRows() }
         state is ReadingState.Content && state.items.isEmpty() -> EmptyView(
             message = stringResource(R.string.library_empty),
             icon = {
@@ -49,45 +55,50 @@ fun ReadingTab(
         )
 
         state is ReadingState.Content -> LazyColumn(
+            modifier = modifier,
             contentPadding = PaddingValues(vertical = 8.dp),
         ) {
             items(items = state.items, key = { it.mangaId }) { item ->
-                ReadingProgressRow(
-                    item,
-                    onClick = { onItemClick(item.mangaId) },
-                    onDelete = { onDeleteClick(item.mangaId) },
-                )
+                if (selectionActive) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = item.mangaId in selectedIds,
+                            onCheckedChange = { onToggle(item.mangaId) },
+                            colors = CheckboxDefaults.colors(checkedColor = WakaHomeAccent),
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                        ReadingProgressRow(
+                            item,
+                            onClick = { onItemClick(item.mangaId) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                } else {
+                    ReadingProgressRow(item, onClick = { onItemClick(item.mangaId) })
+                }
             }
         }
     }
 }
 
 @Composable
-fun ReadingSkeleton(modifier: Modifier) {
-    Box(modifier) { SkeletonRows() }
-}
-
-@Composable
-private fun ReadingProgressRow(item: ReadingItemUi, onClick: () -> Unit, onDelete: () -> Unit) {
+private fun ReadingProgressRow(
+    item: ReadingItemUi,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val total = item.totalChapters
-    val progress = if (total != null) {
-        stringResource(R.string.library_reading_progress, item.readCount, total)
-    } else {
-        stringResource(R.string.library_reading_progress_unknown, item.readCount)
-    }
+    val progress =
+        total?.let { stringResource(R.string.library_reading_progress, item.readCount, it) }
+    val current = stringResource(
+        R.string.library_reading_current, item.currentChapter ?: item.readCount.toString()
+    )
     MangaListRow(
         coverUrl = item.coverUrl,
         title = item.title ?: stringResource(R.string.library_reading_title_fallback),
         subtitle = progress,
+        meta = current,
         onClick = onClick,
-        trailing = {
-            IconButton(onClick = onDelete) {
-                Icon(
-                    Icons.Default.Delete,
-                    contentDescription = stringResource(R.string.library_reading_delete_cd),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        modifier = modifier,
     )
 }

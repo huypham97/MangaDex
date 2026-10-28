@@ -52,7 +52,6 @@ fun LibraryRouteScreen(
         items = items,
         reading = reading,
         onTabSelect = viewModel::onTabSelected,
-        onRemoveReading = viewModel::onRemoveReading,
         snackbarHostState = snackbarHostState,
         onMangaClick = onMangaClick,
         onEnterSelection = viewModel::onEnterSelection,

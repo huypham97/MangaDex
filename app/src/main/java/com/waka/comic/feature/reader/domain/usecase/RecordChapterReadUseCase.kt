@@ -2,6 +2,7 @@ package com.waka.comic.feature.reader.domain.usecase
 
 import com.waka.comic.core.database.ReadingHistoryDao
 import com.waka.comic.core.database.ReadingHistoryEntity
+import com.waka.comic.core.designsystem.preview.PreviewData.chapter
 import com.waka.comic.core.session.AuthState
 import com.waka.comic.core.session.SessionManager
 import com.waka.comic.feature.reader.domain.repository.ReadMarkerRepository
@@ -24,7 +25,11 @@ class RecordChapterReadUseCase @Inject constructor(
     private val sessionManager: SessionManager,
     private val clock: Clock,
 ) {
-    suspend operator fun invoke(mangaId: String, chapterId: String) {
+    suspend operator fun invoke(
+        mangaId: String,
+        chapterId: String,
+        chapterNumber: String? = null,
+    ) {
         val authState = sessionManager.authState.value as? AuthState.LoggedIn ?: return
 
         authState.userId?.let { userId ->
@@ -35,6 +40,7 @@ class RecordChapterReadUseCase @Inject constructor(
                         mangaId = mangaId,
                         chapterId = chapterId,
                         readAt = clock.millis(),
+                        chapterNumber = chapterNumber,
                     )
                 )
             }

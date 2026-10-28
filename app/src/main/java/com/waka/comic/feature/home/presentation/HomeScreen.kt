@@ -5,10 +5,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -21,9 +24,9 @@ import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,10 +50,10 @@ import com.waka.comic.core.designsystem.theme.WakaHomeAccent
 import com.waka.comic.core.designsystem.theme.WakaHomeBackground
 import com.waka.comic.core.designsystem.theme.WakaTheme
 import com.waka.comic.feature.home.presentation.components.BannerCarousel
-import com.waka.comic.feature.home.presentation.components.HomeBackdrop
 import com.waka.comic.feature.home.presentation.components.BannerSkeleton
 import com.waka.comic.feature.home.presentation.components.BookRefreshIndicator
 import com.waka.comic.feature.home.presentation.components.BookRefreshIndicatorSize
+import com.waka.comic.feature.home.presentation.components.HomeBackdrop
 import com.waka.comic.feature.home.presentation.components.HomeSection
 import com.waka.comic.feature.home.presentation.components.MangaCarousel
 import com.waka.comic.feature.home.presentation.model.HomeCategory
@@ -102,7 +105,9 @@ fun HomeScreen(
     val pullState = rememberPullToRefreshState()
     val density = LocalDensity.current
     val thresholdPx = with(density) { PullThreshold.toPx() }
-    val topBarPx = with(density) { TopBarHeight.toPx() }
+    // Status bar: HomeScreen tự chừa (MainShell không chừa) để nền/backdrop tràn lên dưới status bar.
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val topBarPx = with(density) { (TopBarHeight + statusBarTop).toPx() }
     val indicatorPx = with(density) { BookRefreshIndicatorSize.toPx() }
     // Độ trượt xuống của nội dung = quãng kéo (giữ nguyên ở ngưỡng khi đang tải), cho phép kéo quá một chút.
     val pullOffsetPx = { pullState.distanceFraction.coerceIn(0f, MaxPullFraction) * thresholdPx }
@@ -123,7 +128,11 @@ fun HomeScreen(
     var bannerPage by remember { mutableIntStateOf(0) }
     val backdropUrl = (shown.banner as? UiState.Content)?.data?.getOrNull(bannerPage)?.coverUrl
 
-    Box(modifier.fillMaxSize().testTag(HOME_SCREEN_TAG)) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .testTag(HOME_SCREEN_TAG)
+    ) {
         // Vùng nội dung phía dưới thanh: nền + gradient + danh sách. Được ghi lại để làm mờ dưới thanh kính.
         Box(
             Modifier
@@ -145,7 +154,9 @@ fun HomeScreen(
                 isRefreshing = uiState.isRefreshing,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .graphicsLayer { translationY = topBarPx + (pullOffsetPx() - indicatorPx) / 2f },
+                    .graphicsLayer {
+                        translationY = topBarPx + (pullOffsetPx() - indicatorPx) / 2f
+                    },
             )
             LazyColumn(
                 state = listState,
@@ -153,7 +164,7 @@ fun HomeScreen(
                     .fillMaxSize()
                     .graphicsLayer { translationY = pullOffsetPx() },
                 // Chừa chỗ cho thanh nổi; nội dung vẫn cuộn lướt dưới thanh.
-                contentPadding = PaddingValues(top = TopBarHeight, bottom = 16.dp),
+                contentPadding = PaddingValues(top = TopBarHeight + statusBarTop, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 // Khối đã tải xong mà rỗng → không thêm item (tránh để lại khoảng cách thừa).
@@ -230,12 +241,13 @@ private fun HomeTopBar(
     glassProgress: () -> Float,
     modifier: Modifier = Modifier,
 ) {
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(TopBarHeight)
+            .height(TopBarHeight + statusBarTop)
             .glassBackdrop(glassState, glassProgress, tint = WakaHomeBackground.copy(alpha = 0.45f))
-            .padding(start = 16.dp, end = 4.dp),
+            .padding(top = statusBarTop, start = 16.dp, end = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {

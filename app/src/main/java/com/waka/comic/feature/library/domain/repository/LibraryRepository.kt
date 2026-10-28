@@ -12,5 +12,5 @@ interface LibraryRepository {
     fun observeReading(userId: String): Flow<List<ReadingItem>>
 
     /** Chỉ xoá trong Room (D4), không gọi API xoá read marker. */
-    suspend fun removeFromReading(userId: String, mangaId: String)
+    suspend fun removeFromReading(userId: String, mangaIds: List<String>)
 }

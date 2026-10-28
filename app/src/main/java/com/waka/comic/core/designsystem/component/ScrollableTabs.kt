@@ -36,17 +36,18 @@ fun ScrollableTabs(
     selectedId: String?,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
+    equalWidth: Boolean = false,
 ) {
     Row(
         modifier = modifier
             .testTag(ScrollableTabsTag)
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
+            .then(if (equalWidth) Modifier else Modifier.horizontalScroll(rememberScrollState())),
     ) {
         tabs.forEach { tab ->
             val isSelected = tab.id == selectedId
             Box(
-                modifier = Modifier
+                modifier = (if (equalWidth) Modifier.weight(1f) else Modifier)
                     .height(44.dp)
                     .clickable { onSelect(tab.id) }
                     .semantics { selected = isSelected; role = Role.Tab }

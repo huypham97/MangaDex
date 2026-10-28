@@ -10,10 +10,12 @@ import com.waka.comic.core.database.ReadingHistoryDao
 import com.waka.comic.core.model.Chapter
 import com.waka.comic.core.session.AuthState
 import com.waka.comic.core.session.SessionManager
+import com.waka.comic.feature.detail.domain.model.ChapterEdges
 import com.waka.comic.feature.detail.domain.model.SortOrder
 import com.waka.comic.feature.detail.domain.repository.ChapterRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -42,6 +44,7 @@ class ChapterListViewModel @Inject constructor(
     private val sortOrder = MutableStateFlow(SortOrder.LATEST)
     private val apiMarkers = MutableStateFlow<ReadMarkerState>(ReadMarkerState.Idle)
     private val totalChapters = MutableStateFlow<Int?>(null)
+    private val edges = MutableStateFlow<ChapterEdges?>(null)
 
     private val roomIds: Flow<Set<String>> = sessionManager.authState
         .map { (it as? AuthState.LoggedIn)?.userId }
@@ -61,8 +64,8 @@ class ChapterListViewModel @Inject constructor(
         }
 
     val uiState: StateFlow<ChapterListUiState> =
-        combine(sortOrder, readMarkerState, totalChapters) { sort, markers, total ->
-            ChapterListUiState(sort, markers, total)
+        combine(sortOrder, readMarkerState, totalChapters, edges) { sort, markers, total, e ->
+            ChapterListUiState(sort, markers, total, e?.firstChapterId, e?.latestChapterId)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChapterListUiState())
 
     val chapters: Flow<PagingData<Chapter>> = sortOrder
@@ -73,6 +76,23 @@ class ChapterListViewModel @Inject constructor(
 
     init {
         observeAuthState()
+        loadEdges()
+    }
+
+    private var edgesJob: Job? = null
+
+    /** Tải id chương đầu/mới nhất (public, không cần đăng nhập). Lỗi → giữ null (2 nút tắt), thử lại ở lần resume sau. */
+    private fun loadEdges() {
+        if (edgesJob?.isActive == true) return
+        edgesJob = viewModelScope.launch {
+            val result = chapterRepository.getChapterEdges(mangaId)
+            if (result is Resource.Success) edges.value = result.data
+        }
+    }
+
+    /** Gọi khi quay lại màn: chỉ tải lại nếu lần trước thất bại (chưa có kết quả). */
+    fun retryEdgesIfNeeded() {
+        if (edges.value == null) loadEdges()
     }
 
     private fun observeAuthState() {

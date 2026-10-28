@@ -17,6 +17,9 @@ enum class SearchMode { Idle, Suggesting, Results }
 data class SearchItemUi(val item: MangaListItem, val coverUrl: String?)
 
 @Immutable
+data class SearchDiscover(val top: List<SearchItemUi>, val recommended: List<SearchItemUi>)
+
+@Immutable
 data class SearchUiState(
     val query: String,
     val mode: SearchMode,

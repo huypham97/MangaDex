@@ -19,6 +19,7 @@ data class ReadingItemUi(
     val coverUrl: String?,
     val readCount: Int,
     val totalChapters: Int?,
+    val currentChapter: String?,
 )
 
 sealed interface ReadingState {

@@ -9,6 +9,8 @@ data class ChapterListUiState(
     val sortOrder: SortOrder = SortOrder.LATEST,
     val readMarkerState: ReadMarkerState = ReadMarkerState.Idle,
     val totalChapters: Int? = null,
+    val firstChapterId: String? = null,
+    val latestChapterId: String? = null,
 )
 
 /**

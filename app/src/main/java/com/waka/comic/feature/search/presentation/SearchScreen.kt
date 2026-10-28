@@ -81,7 +81,7 @@ import com.waka.comic.core.paging.PagingFooter
 import com.waka.comic.core.paging.rememberPreviewPagingItems
 import com.waka.comic.feature.search.domain.model.AuthorItem
 import com.waka.comic.feature.search.domain.model.SearchHistoryItem
-import com.waka.comic.feature.search.presentation.components.SearchHistorySection
+import com.waka.comic.feature.search.presentation.components.SearchIdleContent
 
 const val SearchInputTag = "search_input"
 private val SidePadding = 16.dp
@@ -97,6 +97,8 @@ fun SearchScreen(
     manga: LazyPagingItems<SearchItemUi>,
     authors: LazyPagingItems<AuthorItem>,
     history: List<SearchHistoryItem>,
+    discover: UiState<SearchDiscover>,
+    onRetryDiscover: () -> Unit,
     onHistoryClick: (String) -> Unit,
     onClearHistory: () -> Unit,
     onQueryChange: (String) -> Unit,
@@ -130,17 +132,18 @@ fun SearchScreen(
             autoFocus = uiState.mode == SearchMode.Idle && uiState.query.isEmpty(),
         )
         when (uiState.mode) {
-            SearchMode.Idle -> if (history.isNotEmpty()) {
-                SearchHistorySection(
-                    history = history,
-                    onChipClick = {keyword->
-                        onHistoryClick(keyword)
-                        keyboard?.hide()
-                        focusManager.clearFocus()
-                    },
-                    onClearClick = onClearHistory,
-                )
-            }
+            SearchMode.Idle -> SearchIdleContent(
+                history = history,
+                discover = discover,
+                onHistoryChipClick = { keyword ->
+                    onHistoryClick(keyword)
+                    keyboard?.hide()
+                    focusManager.clearFocus()
+                },
+                onClearHistory = onClearHistory,
+                onRetryDiscover = onRetryDiscover,
+                onMangaClick = onMangaClick,
+            )
 
             SearchMode.Suggesting -> Suggestions(
                 uiState.suggestions,
@@ -468,6 +471,7 @@ private fun SearchPreview(
     mangaItems: List<SearchItemUi> = emptyList(),
     authorItems: List<AuthorItem> = emptyList(),
     history: List<SearchHistoryItem> = sampleHistory(),
+    discover: UiState<SearchDiscover> = UiState.Content(sampleDiscover()),
     mangaError: Throwable? = null,
     mangaLoading: Boolean = false,
     authorsError: Throwable? = null,
@@ -487,6 +491,8 @@ private fun SearchPreview(
                 stayLoading = authorsLoading
             ),
             history = history,
+            discover = discover,
+            onRetryDiscover = {},
             onHistoryClick = {},
             onClearHistory = {},
             onQueryChange = {},
@@ -512,6 +518,11 @@ private fun sampleHistory(): List<SearchHistoryItem> = listOf(
     SearchHistoryItem("Naruto", 2L),
     SearchHistoryItem("Solo Leveling", 3L),
 )
+
+private fun sampleDiscover(): SearchDiscover {
+    val items = PreviewData.mangas(6).map { SearchItemUi(item = it, coverUrl = null) }
+    return SearchDiscover(top = items.take(3), recommended = items.drop(3))
+}
 
 private fun resultsState(tab: SearchTab, query: String = "one punch") =
     SearchUiState(

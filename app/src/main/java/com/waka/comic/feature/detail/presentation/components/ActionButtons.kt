@@ -33,11 +33,20 @@ fun ActionButtons(
     onReadFirst: () -> Unit,
     onReadLatest: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = false,
+    readFirstEnabled: Boolean = false,
+    readLatestEnabled: Boolean = false,
 ) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        GradientPillButton(stringResource(R.string.detail_read_first), onReadFirst, enabled)
-        GradientPillButton(stringResource(R.string.detail_read_latest), onReadLatest, enabled)
+        GradientPillButton(
+            stringResource(R.string.detail_read_first),
+            onReadFirst,
+            readFirstEnabled
+        )
+        GradientPillButton(
+            stringResource(R.string.detail_read_latest),
+            onReadLatest,
+            readLatestEnabled
+        )
     }
 }
 
@@ -76,7 +85,6 @@ fun ActionButtonsPreview() {
         ActionButtons(
             onReadFirst = {},
             onReadLatest = {},
-            enabled = true,
         )
     }
 }

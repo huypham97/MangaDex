@@ -25,14 +25,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.waka.comic.R
-import com.waka.comic.core.designsystem.theme.WakaFieldContainer
 import com.waka.comic.core.designsystem.theme.WakaTheme
 import com.waka.comic.feature.search.domain.model.SearchHistoryItem
 
-/**
- * Khối "Lịch sử tìm kiếm" ở trạng thái Idle: tiêu đề + thùng rác (xoá tất cả) và các chip (D4, D6).
- * Rỗng thì không vẽ. Màu lấy từ theme (chip nền [WakaFieldContainer], không viền).
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SearchHistorySection(
@@ -94,19 +89,21 @@ fun SearchHistorySection(
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF000000)
+@Preview
 @Composable
 private fun SearchHistorySectionPreview() {
     WakaTheme {
         SearchHistorySection(
             history = listOf(
-                SearchHistoryItem(keyword = "One Piece", createdAt = 1L),
-                SearchHistoryItem(keyword = "Naruto", createdAt = 2L),
-                SearchHistoryItem(keyword = "Solo Leveling", createdAt = 3L),
+                SearchHistoryItem(
+                    keyword = "Truyện tranh có cái tên cực kỳ dài để kiểm tra việc cắt dòng ở hai dòng và dấu ba chấm cuối",
+                    createdAt = 3L
+                ),
+                SearchHistoryItem(keyword = "one punch man", createdAt = 2L),
+                SearchHistoryItem(keyword = "hành động", createdAt = 1L),
             ),
             onChipClick = {},
             onClearClick = {},
         )
     }
 }
-
