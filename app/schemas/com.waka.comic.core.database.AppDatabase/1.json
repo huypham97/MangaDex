@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "d71832330014bfc552a84f351c3c4526",
+    "identityHash": "1412fb869389a80b6a772656ad6174a8",
     "entities": [
       {
         "tableName": "search_history",
@@ -48,7 +48,7 @@
       },
       {
         "tableName": "reading_history",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`userId` TEXT NOT NULL, `mangaId` TEXT NOT NULL, `chapterId` TEXT NOT NULL, `readAt` INTEGER NOT NULL, `chapterNumber` TEXT, PRIMARY KEY(`userId`, `chapterId`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`userId` TEXT NOT NULL, `mangaId` TEXT NOT NULL, `chapterId` TEXT NOT NULL, `readAt` INTEGER NOT NULL, `chapterNumber` TEXT, `lastPageIndex` INTEGER NOT NULL, PRIMARY KEY(`userId`, `chapterId`))",
         "fields": [
           {
             "fieldPath": "userId",
@@ -79,6 +79,12 @@
             "columnName": "chapterNumber",
             "affinity": "TEXT",
             "notNull": false
+          },
+          {
+            "fieldPath": "lastPageIndex",
+            "columnName": "lastPageIndex",
+            "affinity": "INTEGER",
+            "notNull": true
           }
         ],
         "primaryKey": {
@@ -116,7 +122,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd71832330014bfc552a84f351c3c4526')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1412fb869389a80b6a772656ad6174a8')"
     ]
   }
 }

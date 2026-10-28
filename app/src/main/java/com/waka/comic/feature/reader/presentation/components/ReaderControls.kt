@@ -4,13 +4,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
@@ -41,13 +46,14 @@ import com.waka.comic.feature.reader.presentation.ReaderPanel
 private val ControlsBackground = WakaHomePanel.copy(alpha = 0.9f)
 private const val DisabledAlpha = 0.3f
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReaderTopBar(mangaTitle: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .background(ControlsBackground)
-            .statusBarsPadding()
+            .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
             .height(56.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -76,6 +82,7 @@ fun ReaderTopBar(mangaTitle: String, onBack: () -> Unit, modifier: Modifier = Mo
  * tầng dưới có Mục lục và Độ sáng. "Đọc tự động" ẩn hẳn (D10).
  * [brightness] null → slider bắt đầu từ độ sáng hệ thống.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReaderBottomBar(
     chapter: Chapter?,
@@ -95,7 +102,7 @@ fun ReaderBottomBar(
         modifier
             .fillMaxWidth()
             .background(ControlsBackground)
-            .navigationBarsPadding()
+            .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
     ) {
         if (panel == ReaderPanel.Brightness) {
             val context = LocalContext.current

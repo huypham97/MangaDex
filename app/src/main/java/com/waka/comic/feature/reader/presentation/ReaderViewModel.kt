@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
+import java.util.concurrent.CancellationException
 import javax.inject.Inject
 
 /**
@@ -66,6 +67,9 @@ class ReaderViewModel @Inject constructor(
 
     /** Đã ghi nhận chương này chưa: Thử lại/tải lại không gửi trùng. */
     private var readRecorded = false
+
+    /** Chỉ tra/khôi phục vị trí một lần cho mỗi lần mở Reader (Thử lại/tải lại không cuộn lại). */
+    private var positionResolved = false
 
     /** Id chương đã đọc theo API; chỉ tải khi LoggedIn. Lỗi → giữ nguyên phần Room, không báo (D5). */
     private val apiReadIds = MutableStateFlow<Set<String>>(emptySet())
@@ -124,7 +128,15 @@ class ReaderViewModel @Inject constructor(
             is Resource.Success -> {
                 lastPages = result.data
                 recordReadIfNeeded(result.data)
-                UiState.Content(result.data.toUi())
+                val savedPage = resolveSavedPage(result.data.data.size)
+                _uiState.update {
+                    it.copy(
+                        pages = UiState.Content(result.data.toUi()),
+                        restoredPage = savedPage,
+                        positionReady = true,
+                    )
+                }
+                return
             }
 
             is Resource.Error -> UiState.Error(result.error)
@@ -140,6 +152,49 @@ class ReaderViewModel @Inject constructor(
             val number = _uiState.value.chapter?.number
                 ?: (readerRepository.getChapter(chapterId) as? Resource.Success)?.data?.number
             recordChapterRead(mangaId, chapterId, number)
+        }
+    }
+
+    /**
+     * Vị trí đọc dở từ Room (chỉ khi LoggedIn, cùng điều kiện ghi lịch sử). Trả index > 0 hợp lệ, ngược lại null.
+     * D2: `index >= tổng trang` (chương bị giảm trang) → bỏ qua, mở từ đầu. Lỗi đọc Room → coi như không có.
+     * Gọi TRƯỚC khi ghi nhận chương xong cũng không sao: `RecordChapterReadUseCase` giữ nguyên `lastPageIndex`.
+     */
+    private suspend fun resolveSavedPage(pageCount: Int): Int? {
+        if (positionResolved) return null
+        positionResolved = true
+        val userId = (sessionManager.authState.value as? AuthState.LoggedIn)?.userId ?: return null
+        val saved = try {
+            readingHistoryDao.getLastPageIndex(userId, chapterId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        } ?: return null
+        return saved.takeIf { it in 1 until pageCount }
+    }
+
+    /** Màn đã cuộn xong tới [ReaderUiState.restoredPage]: xoá để không cuộn lại khi xoay màn/recompose. */
+    fun onRestoreHandled() = _uiState.update { it.copy(restoredPage = null) }
+
+    /**
+     * D1: lưu index mục đầu tiên đang thấy khi người dùng back hoặc app dừng (ON_STOP). Chỉ khi LoggedIn và đã tra xong vị
+     * trí cũ (tránh ghi 0 đè lên giá trị đã lưu). Chạy với `NonCancellable` để không bị huỷ khi ViewModel bị dọn ngay sau Back.
+     */
+    fun saveReadingPosition(pageIndex: Int) {
+        val state = _uiState.value
+        if (!state.positionReady || state.restoredPage != null) return
+        val count = (state.pages as? UiState.Content)?.data?.pages?.size ?: return
+        val userId = (sessionManager.authState.value as? AuthState.LoggedIn)?.userId ?: return
+        val index = pageIndex.coerceIn(0, (count - 1)).coerceAtLeast(0)
+        viewModelScope.launch {
+            try {
+                readingHistoryDao.updateLastPage(userId, chapterId, index)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // TODO: logging
+            }
         }
     }
 

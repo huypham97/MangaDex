@@ -1,5 +1,6 @@
 package com.waka.comic.feature.reader.presentation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -22,6 +24,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -30,6 +34,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.waka.comic.R
 import com.waka.comic.core.common.AppError
 import com.waka.comic.core.common.UiState
@@ -67,6 +73,8 @@ fun ReaderScreen(
     onBrightnessChangeFinished: () -> Unit,
     onRetry: () -> Unit,
     onPageRetry: () -> Unit,
+    onSavePosition: (Int) -> Unit,
+    onRestoreHandled: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     ApplyScreenBrightness(uiState.brightness)
@@ -78,6 +86,29 @@ fun ReaderScreen(
             onAutoHideControls()
         }
     }
+
+    val listState = rememberLazyListState()
+
+    // Khôi phục vị trí đọc dở (Phase 8.1): cuộn tới trang đã lưu rồi báo bằng Snackbar. Xoá cờ TRƯỚC khi hiện Snackbar
+    // (showSnackbar chờ tới khi tắt) để lưu vị trí được bật lại ngay.
+    val restoredPage = uiState.restoredPage
+    LaunchedEffect(restoredPage) {
+        restoredPage?.let {
+            listState.scrollToItem(it)
+            onRestoreHandled()
+        }
+    }
+
+    // D1: lưu vị trí khi app dừng (đi nền, sang Detail...) và khi bấm Back. `firstVisibleItemIndex` đọc tại thời điểm gọi.
+    val currentOnSave by rememberUpdatedState(onSavePosition)
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        currentOnSave(listState.firstVisibleItemIndex)
+    }
+    val saveAndBack = {
+        onSavePosition(listState.firstVisibleItemIndex)
+        onBack()
+    }
+    BackHandler { saveAndBack() }
 
     val navigation = uiState.navigation
     Box(
@@ -102,6 +133,7 @@ fun ReaderScreen(
                 ReaderEmptyState(onOpenOther = onBack, modifier = Modifier.align(Alignment.Center))
             } else {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier
                         .fillMaxSize()
                         .pointerInput(Unit) { detectTapGestures(onTap = { onTapScreen() }) },
@@ -272,6 +304,8 @@ private fun ReaderScreenPreview() {
             onBrightnessChangeFinished = {},
             onRetry = {},
             onPageRetry = {},
+            onSavePosition = {},
+            onRestoreHandled = {},
         )
     }
 }
@@ -298,6 +332,8 @@ private fun ReaderScreenEmptyPreview() {
             onBrightnessChangeFinished = {},
             onRetry = {},
             onPageRetry = {},
+            onSavePosition = {},
+            onRestoreHandled = {},
         )
     }
 }
@@ -324,6 +360,8 @@ private fun ReaderScreenLoadingPreview() {
             onBrightnessChangeFinished = {},
             onRetry = {},
             onPageRetry = {},
+            onSavePosition = {},
+            onRestoreHandled = {},
         )
     }
 }
@@ -350,6 +388,8 @@ private fun ReaderScreenErrorPreview() {
             onBrightnessChangeFinished = {},
             onRetry = {},
             onPageRetry = {},
+            onSavePosition = {},
+            onRestoreHandled = {},
         )
     }
 }

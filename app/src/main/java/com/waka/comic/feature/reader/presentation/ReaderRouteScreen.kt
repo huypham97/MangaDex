@@ -37,6 +37,8 @@ fun ReaderRouteScreen(
         onBrightnessChangeFinished = viewModel::onBrightnessChangeFinished,
         onRetry = viewModel::retryChapter,
         onPageRetry = viewModel::onPageRetry,
+        onSavePosition = viewModel::saveReadingPosition,
+        onRestoreHandled = viewModel::onRestoreHandled,
         modifier = modifier,
     )
 }

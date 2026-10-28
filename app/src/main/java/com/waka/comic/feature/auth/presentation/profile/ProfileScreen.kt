@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -31,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.waka.comic.R
 import com.waka.comic.core.common.UiState
 import com.waka.comic.core.common.asMessage
+import com.waka.comic.core.designsystem.theme.WakaHomeBackground
 import com.waka.comic.feature.auth.domain.model.UserProfile
 
 /** Test tag cho UI test. */
@@ -47,6 +50,7 @@ object ProfileTestTags {
  * avatar chữ cái đầu, username, card "Thông tin tài khoản" (chỉ field có trong API) và nút Đăng xuất.
  * Không hiển thị email/avatar ảnh vì `GET /user/me` không trả về.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(
     state: ProfileUiState,
@@ -56,62 +60,78 @@ fun ProfileScreen(
     onDismissLogoutDialog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
+    Box(
+        modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            // MainShell không chừa status bar: nền vẫn vẽ từ y = 0, nội dung mới né status bar.
-            .statusBarsPadding()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .background(WakaHomeBackground)
     ) {
-        Text(
-            text = stringResource(R.string.profile_title),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(24.dp))
-
-        when (val profile = state.profile) {
-            UiState.Loading -> Box(
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(R.string.profile_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(160.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(modifier = Modifier.testTag(ProfileTestTags.Loading))
-            }
+                    .height(56.dp)
+                    .wrapContentHeight(Alignment.CenterVertically),
+            )
+            Spacer(Modifier.height(24.dp))
 
-            is UiState.Content -> ProfileContent(profile.data)
+            when (val profile = state.profile) {
+                UiState.Loading -> Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(160.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.testTag(ProfileTestTags.Loading))
+                }
 
-            is UiState.Error -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = profile.error.asMessage(),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Spacer(Modifier.height(8.dp))
-                TextButton(onClick = onRetry, modifier = Modifier.testTag(ProfileTestTags.Retry)) {
-                    Text(stringResource(R.string.common_retry))
+                is UiState.Content -> ProfileContent(profile.data)
+
+                is UiState.Error -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = profile.error.asMessage(),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(
+                        onClick = onRetry,
+                        modifier = Modifier.testTag(ProfileTestTags.Retry)
+                    ) {
+                        Text(stringResource(R.string.common_retry))
+                    }
                 }
             }
-        }
 
-        Spacer(Modifier.weight(1f))
-        OutlinedButton(
-            onClick = onLogoutClick,
-            enabled = !state.isLoggingOut,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .testTag(ProfileTestTags.Logout),
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-        ) {
-            if (state.isLoggingOut) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-            } else {
-                Text(stringResource(R.string.profile_logout), color = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.weight(1f))
+            OutlinedButton(
+                onClick = onLogoutClick,
+                enabled = !state.isLoggingOut,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .testTag(ProfileTestTags.Logout),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.primary
+                ),
+            ) {
+                if (state.isLoggingOut) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    Text(
+                        stringResource(R.string.profile_logout),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
         }
     }
@@ -150,7 +170,11 @@ private fun ProfileContent(profile: UserProfile) {
                 .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Text(initial, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                initial,
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
         }
         Spacer(Modifier.height(12.dp))
     }

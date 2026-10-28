@@ -2,7 +2,6 @@ package com.waka.comic.feature.reader.domain.usecase
 
 import com.waka.comic.core.database.ReadingHistoryDao
 import com.waka.comic.core.database.ReadingHistoryEntity
-import com.waka.comic.core.designsystem.preview.PreviewData.chapter
 import com.waka.comic.core.session.AuthState
 import com.waka.comic.core.session.SessionManager
 import com.waka.comic.feature.reader.domain.repository.ReadMarkerRepository
@@ -34,15 +33,17 @@ class RecordChapterReadUseCase @Inject constructor(
 
         authState.userId?.let { userId ->
             ignoringFailure {
-                readingHistoryDao.upsert(
+                val now = clock.millis()
+                readingHistoryDao.insertIfAbsent(
                     ReadingHistoryEntity(
                         userId = userId,
                         mangaId = mangaId,
                         chapterId = chapterId,
-                        readAt = clock.millis(),
+                        readAt = now,
                         chapterNumber = chapterNumber,
                     )
                 )
+                readingHistoryDao.touch(userId, chapterId, now, chapterNumber)
             }
         }
         ignoringFailure { readMarkerRepository.markRead(mangaId, chapterId) }

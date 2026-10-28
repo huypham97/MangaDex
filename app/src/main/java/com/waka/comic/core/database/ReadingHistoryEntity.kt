@@ -3,6 +3,8 @@ package com.waka.comic.core.database
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +24,7 @@ data class ReadingHistoryEntity(
     val chapterId: String,
     val readAt: Long,
     val chapterNumber: String? = null,
+    val lastPageIndex: Int = 0,
 )
 
 /** Tiến độ một truyện: số chương đã đọc (trong Room) và lần đọc gần nhất. Dùng cho tab "Đang đọc" (PBI-25). */
@@ -37,6 +40,25 @@ data class ReadingProgressRow(
 interface ReadingHistoryDao {
     @Upsert
     suspend fun upsert(entity: ReadingHistoryEntity)
+
+    /** Thêm dòng nếu CHƯA có (không đè): giữ nguyên `lastPageIndex` đã lưu khi đọc lại chương. Trả -1 nếu đã có. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(entity: ReadingHistoryEntity): Long
+
+    /** Đọc lại chương: chỉ cập nhật `readAt` (và `chapterNumber` nếu có giá trị mới), KHÔNG đụng `lastPageIndex`. */
+    @Query(
+        "UPDATE reading_history SET readAt = :readAt, chapterNumber = COALESCE(:chapterNumber, chapterNumber)" +
+                "WHERE userId = :userId AND chapterId = :chapterId",
+    )
+    suspend fun touch(userId: String, chapterId: String, readAt: Long, chapterNumber: String?)
+
+    /** Vị trí đã lưu của chương; null nếu chưa từng đọc. */
+    @Query("UPDATE reading_history SET lastPageIndex = :pageIndex WHERE userId = :userId AND chapterId = :chapterId")
+    suspend fun updateLastPage(userId: String, chapterId: String, pageIndex: Int)
+
+    /** Vị trí đã lưu của chương; null nếu chưa từng đọc. */
+    @Query("SELECT lastPageIndex FROM reading_history WHERE userId = :userId AND chapterId = :chapterId")
+    suspend fun getLastPageIndex(userId: String, chapterId: String): Int?
 
     /** Id truyện đã đọc của [userId], mỗi truyện một lần, theo lần đọc gần nhất trước. */
     @Query(
