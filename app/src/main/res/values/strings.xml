@@ -104,6 +104,7 @@
     <string name="detail_chapter_external">Đọc ngoài</string>
 
     <!-- Reader -->
+    <string name="reader_position_restored">Đã khôi phục vị trí đọc (Trang %1$d)</string>
     <string name="reader_toc">Mục lục</string>
     <string name="reader_brightness">Độ sáng</string>
     <string name="reader_prev_cd">Chương trước</string>

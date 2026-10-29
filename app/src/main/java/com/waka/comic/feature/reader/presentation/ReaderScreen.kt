@@ -21,10 +21,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,14 +91,17 @@ fun ReaderScreen(
     }
 
     val listState = rememberLazyListState()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     // Khôi phục vị trí đọc dở (Phase 8.1): cuộn tới trang đã lưu rồi báo bằng Snackbar. Xoá cờ TRƯỚC khi hiện Snackbar
     // (showSnackbar chờ tới khi tắt) để lưu vị trí được bật lại ngay.
     val restoredPage = uiState.restoredPage
+    val restoredMessage = restoredPage?.let { stringResource(R.string.reader_position_restored, it + 1) }
     LaunchedEffect(restoredPage) {
-        restoredPage?.let {
-            listState.scrollToItem(it)
+        if (restoredPage != null && restoredMessage != null) {
+            listState.scrollToItem(restoredPage)
             onRestoreHandled()
+            snackbarHostState.showSnackbar(restoredMessage)
         }
     }
 
@@ -158,7 +164,7 @@ fun ReaderScreen(
             enter = fadeIn(),
             exit = fadeOut(),
         ) {
-            ReaderTopBar(mangaTitle = uiState.mangaTitle, onBack = onBack)
+            ReaderTopBar(mangaTitle = uiState.mangaTitle, onBack = saveAndBack)
         }
         AnimatedVisibility(
             visible = uiState.isControlsVisible,
@@ -180,6 +186,8 @@ fun ReaderScreen(
                 onBrightnessChangeFinished = onBrightnessChangeFinished,
             )
         }
+
+        SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
 
         if (uiState.isDrawerVisible && navigation != null) {
             ChapterDrawer(
