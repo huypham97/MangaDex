@@ -105,6 +105,21 @@
 
     <!-- Reader -->
     <string name="reader_position_restored">Đã khôi phục vị trí đọc (Trang %1$d)</string>
+    <string name="reader_page_progress">Trang %1$d / %2$d</string>
+    <string name="reader_chapter_title">Chương %1$s: %2$s</string>
+    <string name="reader_settings">Cài đặt</string>
+    <string name="reader_settings_title">Cài đặt đọc</string>
+    <string name="reader_mode_title">Chế độ đọc</string>
+    <string name="reader_mode_vertical">Dọc</string>
+    <string name="reader_mode_ltr">Ngang LTR</string>
+    <string name="reader_mode_rtl">Ngang RTL</string>
+    <string name="reader_bg_title">Nền đọc</string>
+    <string name="reader_bg_black">Đen</string>
+    <string name="reader_bg_gray">Xám</string>
+    <string name="reader_bg_white">Trắng</string>
+    <string name="reader_lock_rotation">Khóa xoay màn hình</string>
+    <string name="reader_keep_screen_on">Giữ màn hình sáng</string>
+    <string name="reader_volume_keys">Dùng phím âm lượng để lật trang</string>
     <string name="reader_toc">Mục lục</string>
     <string name="reader_brightness">Độ sáng</string>
     <string name="reader_prev_cd">Chương trước</string>

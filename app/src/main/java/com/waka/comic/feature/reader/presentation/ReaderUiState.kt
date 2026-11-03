@@ -9,6 +9,12 @@ import com.waka.comic.feature.reader.domain.model.ChapterNavigation
 @Immutable
 data class ReaderPageUi(val fileName: String, val url: String)
 
+/** Chế độ đọc: cuộn dọc liên tục, hoặc lật trang ngang trái→phải / phải→trái (manga). */
+enum class ReaderMode { VERTICAL, HORIZONTAL_LTR, HORIZONTAL_RTL }
+
+/** Nền Reader. Màu thật lấy từ theme tại UI (không hardcode ở ViewModel). */
+enum class ReaderBackground { BLACK, GRAY, WHITE }
+
 @Immutable
 data class ReaderPagesUi(
     val pages: List<ReaderPageUi>,
@@ -37,4 +43,10 @@ data class ReaderUiState(
     val positionReady: Boolean = false,
     /** Index cần cuộn tới khi mở lại chương (> 0, đã kiểm tra < tổng trang); null = không khôi phục / đã xử lý xong. */
     val restoredPage: Int? = null,
+    val readerMode: ReaderMode = ReaderMode.VERTICAL,
+    val background: ReaderBackground = ReaderBackground.BLACK,
+    val lockRotation: Boolean = false,
+    val keepScreenOn: Boolean = true,
+    val volumeKeysPaging: Boolean = false,
+    val isSettingsVisible: Boolean = false,
 )

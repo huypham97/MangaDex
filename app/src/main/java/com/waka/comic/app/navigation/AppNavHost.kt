@@ -29,7 +29,15 @@ fun AppNavHost(
     authState: AuthState,
     modifier: Modifier = Modifier,
 ) {
-    NavHost(navController = navController, startDestination = Main, modifier = modifier) {
+    NavHost(
+        navController = navController,
+        startDestination = Main,
+        modifier = modifier,
+        enterTransition = NavTransitions.enter,
+        exitTransition = NavTransitions.exit,
+        popEnterTransition = NavTransitions.popEnter,
+        popExitTransition = NavTransitions.popExit,
+    ) {
         composable<Main> {
             MainShell(
                 authState = authState,

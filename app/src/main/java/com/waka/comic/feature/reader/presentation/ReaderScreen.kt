@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -26,12 +28,17 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -46,19 +53,31 @@ import com.waka.comic.core.common.asMessage
 import com.waka.comic.core.designsystem.component.ErrorBlock
 import com.waka.comic.core.designsystem.theme.WakaDetailButtonText
 import com.waka.comic.core.designsystem.theme.WakaHomeAccent
+import com.waka.comic.core.designsystem.theme.WakaReaderBgBlack
+import com.waka.comic.core.designsystem.theme.WakaReaderBgGray
+import com.waka.comic.core.designsystem.theme.WakaReaderBgWhite
 import com.waka.comic.core.designsystem.theme.WakaTheme
 import com.waka.comic.core.model.Chapter
 import com.waka.comic.feature.reader.domain.model.ChapterNavigation
 import com.waka.comic.feature.reader.presentation.components.ApplyImmersiveMode
+import com.waka.comic.feature.reader.presentation.components.ApplyKeepScreenOn
+import com.waka.comic.feature.reader.presentation.components.ApplyOrientationLock
 import com.waka.comic.feature.reader.presentation.components.ApplyScreenBrightness
+import com.waka.comic.feature.reader.presentation.components.ApplyVolumeKeys
 import com.waka.comic.feature.reader.presentation.components.ChapterDrawer
 import com.waka.comic.feature.reader.presentation.components.ReaderBottomBar
 import com.waka.comic.feature.reader.presentation.components.ReaderPage
+import com.waka.comic.feature.reader.presentation.components.ReaderSettingsSheet
 import com.waka.comic.feature.reader.presentation.components.ReaderTopBar
+import com.waka.comic.feature.reader.presentation.components.readerZoomGestures
+import com.waka.comic.feature.reader.presentation.components.rememberReaderZoomState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val AutoHideMillis = 3_000L
+
+private const val EdgeTapFraction = 0.1f
 
 @Composable
 fun ReaderScreen(
@@ -78,28 +97,97 @@ fun ReaderScreen(
     onPageRetry: () -> Unit,
     onSavePosition: (Int) -> Unit,
     onRestoreHandled: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onDismissSettings: () -> Unit,
+    onReaderModeChange: (ReaderMode) -> Unit,
+    onBackgroundChange: (ReaderBackground) -> Unit,
+    onLockRotationChange: (Boolean) -> Unit,
+    onKeepScreenOnChange: (Boolean) -> Unit,
+    onVolumeKeysChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     ApplyScreenBrightness(uiState.brightness)
     ApplyImmersiveMode(hideSystemBars = !uiState.isControlsVisible)
+    ApplyKeepScreenOn(uiState.keepScreenOn)
+    ApplyOrientationLock(uiState.lockRotation)
 
-    LaunchedEffect(uiState.isControlsVisible, uiState.panel, uiState.isDrawerVisible) {
-        if (uiState.isControlsVisible && uiState.panel == ReaderPanel.None && !uiState.isDrawerVisible) {
+    LaunchedEffect(
+        uiState.isControlsVisible,
+        uiState.panel,
+        uiState.isDrawerVisible,
+        uiState.isSettingsVisible,
+    ) {
+        if (uiState.isControlsVisible && uiState.panel == ReaderPanel.None && !uiState.isDrawerVisible && !uiState.isSettingsVisible) {
             delay(AutoHideMillis.milliseconds)
             onAutoHideControls()
         }
     }
 
+    val mode = uiState.readerMode
+    val isPager = mode != ReaderMode.VERTICAL
+    val totalPages = (uiState.pages as? UiState.Content)?.data?.pages?.size ?: 0
+    val lastIndex = (totalPages - 1).coerceAtLeast(0)
+
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val pagerState = rememberPagerState { totalPages + 1 }
+    val zoom = rememberReaderZoomState()
+    val scope = rememberCoroutineScope()
+
+    val currentPage by remember(
+        listState,
+        pagerState,
+        isPager,
+        totalPages,
+    ) {
+        derivedStateOf {
+            (if (isPager) pagerState.currentPage
+            else listState.firstVisibleItemIndex).coerceIn(0, lastIndex)
+        }
+    }
+    val goTo: suspend (Int) -> Unit = { index ->
+        delay(500)
+        if (isPager) pagerState.scrollToPage(index.coerceIn(0, totalPages))
+        else listState.scrollToItem(index.coerceIn(0, lastIndex))
+    }
+    val currentGoTo by rememberUpdatedState(goTo)
+
+    // D2: đổi Dọc ⇄ Ngang thì giữ nguyên trang đang đọc. Nguồn là state của chế độ VỪA RỜI (chưa bị cuộn).
+    var previousPager by remember { mutableStateOf(isPager) }
+    LaunchedEffect(isPager) {
+        if (isPager != previousPager) {
+            if (isPager) {
+                pagerState.scrollToPage(listState.firstVisibleItemIndex.coerceIn(0, lastIndex))
+            } else {
+                listState.scrollToItem(pagerState.currentPage.coerceIn(0, lastIndex))
+            }
+            zoom.reset()
+            previousPager = isPager
+        }
+    }
+    LaunchedEffect(pagerState) { snapshotFlow { pagerState.currentPage }.collect { zoom.reset() } }
+
+    val stepPage: (Int) -> Unit = { delta ->
+        scope.launch {
+            if (isPager) pagerState.animateScrollToPage(
+                (pagerState.currentPage + delta).coerceIn(0, totalPages)
+            )
+            else listState.animateScrollToItem(
+                (listState.firstVisibleItemIndex + delta).coerceIn(0, lastIndex)
+            )
+        }
+    }
+    val currentStep by rememberUpdatedState(stepPage)
+    ApplyVolumeKeys(enabled = uiState.volumeKeysPaging && totalPages > 0) { next -> currentStep(if (next) 1 else -1) }
 
     // Khôi phục vị trí đọc dở (Phase 8.1): cuộn tới trang đã lưu rồi báo bằng Snackbar. Xoá cờ TRƯỚC khi hiện Snackbar
     // (showSnackbar chờ tới khi tắt) để lưu vị trí được bật lại ngay.
     val restoredPage = uiState.restoredPage
-    val restoredMessage = restoredPage?.let { stringResource(R.string.reader_position_restored, it + 1) }
+    val restoredMessage =
+        restoredPage?.let { stringResource(R.string.reader_position_restored, it + 1) }
     LaunchedEffect(restoredPage) {
         if (restoredPage != null && restoredMessage != null) {
-            listState.scrollToItem(restoredPage)
+            currentGoTo(restoredPage)
             onRestoreHandled()
             snackbarHostState.showSnackbar(restoredMessage)
         }
@@ -108,19 +196,25 @@ fun ReaderScreen(
     // D1: lưu vị trí khi app dừng (đi nền, sang Detail...) và khi bấm Back. `firstVisibleItemIndex` đọc tại thời điểm gọi.
     val currentOnSave by rememberUpdatedState(onSavePosition)
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
-        currentOnSave(listState.firstVisibleItemIndex)
+        currentOnSave(currentPage)
     }
     val saveAndBack = {
-        onSavePosition(listState.firstVisibleItemIndex)
+        onSavePosition(currentPage)
         onBack()
     }
     BackHandler { saveAndBack() }
+
+    val backgroundColor = when (uiState.background) {
+        ReaderBackground.BLACK -> WakaReaderBgBlack
+        ReaderBackground.GRAY -> WakaReaderBgGray
+        ReaderBackground.WHITE -> WakaReaderBgWhite
+    }
 
     val navigation = uiState.navigation
     Box(
         modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(backgroundColor)
     ) {
         when (val pages = uiState.pages) {
             UiState.Loading -> CircularProgressIndicator(
@@ -138,21 +232,81 @@ fun ReaderScreen(
             is UiState.Content -> if (pages.data.pages.isEmpty()) {
                 ReaderEmptyState(onOpenOther = onBack, modifier = Modifier.align(Alignment.Center))
             } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier
+                val scrollBy: ((Float) -> Unit)? = remember(listState) {
+                    fun(delta: Float) { listState.dispatchRawDelta(delta) }
+                }
+                val currentMode by rememberUpdatedState(mode)
+                val currentTap by rememberUpdatedState(onTapScreen)
+                Box(
+                    Modifier
                         .fillMaxSize()
-                        .pointerInput(Unit) { detectTapGestures(onTap = { onTapScreen() }) },
+                        .readerZoomGestures(zoom, scrollBy)
+                        .pointerInput(zoom) {
+                            detectTapGestures(
+                                onDoubleTap = {
+                                    zoom.toggle(
+                                        size.width.toFloat(),
+                                        size.height.toFloat(),
+                                    )
+                                },
+                                onTap = { tap ->
+                                    if (zoom.isZoomed) return@detectTapGestures
+                                    val edge = size.width * EdgeTapFraction
+                                    val leftData =
+                                        if (currentMode == ReaderMode.HORIZONTAL_RTL) 1 else -1
+                                    when {
+                                        tap.x < edge -> currentStep(leftData)
+                                        tap.x > size.width - edge -> currentStep(-leftData)
+                                        else -> currentTap()
+                                    }
+                                }
+                            )
+                        }
+                        .graphicsLayer {
+                            scaleX = zoom.scale
+                            scaleY = zoom.scale
+                            translationX = zoom.offsetX
+                            translationY = zoom.offsetY
+                        }
                 ) {
-                    items(pages.data.pages, key = { it.fileName }) { page ->
-                        ReaderPage(url = page.url, onRetry = onPageRetry)
-                    }
-                    item(key = "reader_footer") {
+                    val footer: @Composable () -> Unit = {
                         ReaderFooter(
                             isLast = navigation?.isLast == true,
                             hasNext = navigation?.nextId != null,
                             onNext = onNavigateNext,
                         )
+                    }
+                    if (!isPager) {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier
+                                .fillMaxSize(),
+                        ) {
+                            items(pages.data.pages, key = { it.fileName }) { page ->
+                                ReaderPage(url = page.url, onRetry = onPageRetry)
+                            }
+                            item(key = "reader_footer") { footer() }
+                        }
+                    } else {
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.fillMaxSize(),
+                            reverseLayout = mode == ReaderMode.HORIZONTAL_RTL,
+                            beyondViewportPageCount = 1,
+                            key = { index ->
+                                pages.data.pages.getOrNull(index)?.fileName ?: "reader_footer"
+                            },
+                        ) { index ->
+                            val page = pages.data.pages.getOrNull(index)
+                            if (page != null) {
+                                ReaderPage(url = page.url, onRetry = onPageRetry, fitScreen = true)
+                            } else {
+                                Box(
+                                    Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) { footer() }
+                            }
+                        }
                     }
                 }
             }
@@ -164,7 +318,11 @@ fun ReaderScreen(
             enter = fadeIn(),
             exit = fadeOut(),
         ) {
-            ReaderTopBar(mangaTitle = uiState.mangaTitle, onBack = saveAndBack)
+            ReaderTopBar(
+                mangaTitle = uiState.mangaTitle,
+                chapter = uiState.chapter,
+                onBack = saveAndBack,
+            )
         }
         AnimatedVisibility(
             visible = uiState.isControlsVisible,
@@ -174,6 +332,9 @@ fun ReaderScreen(
         ) {
             ReaderBottomBar(
                 chapter = uiState.chapter,
+                currentPage = currentPage,
+                totalPages = totalPages,
+                onSeek = { page -> scope.launch { currentGoTo(page) } },
                 canGoPrev = navigation?.previousId != null,
                 canGoNext = navigation?.nextId != null,
                 panel = uiState.panel,
@@ -182,12 +343,17 @@ fun ReaderScreen(
                 onNext = onNavigateNext,
                 onOpenDrawer = onOpenDrawer,
                 onToggleBrightnessPanel = onToggleBrightnessPanel,
+                onOpenSettings = onOpenSettings,
                 onBrightnessChange = onBrightnessChange,
                 onBrightnessChangeFinished = onBrightnessChangeFinished,
             )
         }
 
-        SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        SnackbarHost(
+            snackbarHostState, Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+        )
 
         if (uiState.isDrawerVisible && navigation != null) {
             ChapterDrawer(
@@ -200,6 +366,22 @@ fun ReaderScreen(
                     if (id != uiState.chapter?.id) onSelectChapter(id)
                 },
                 onDismiss = onDismissDrawer,
+            )
+        }
+
+        if (uiState.isSettingsVisible) {
+            ReaderSettingsSheet(
+                mode = uiState.readerMode,
+                background = uiState.background,
+                lockRotation = uiState.lockRotation,
+                keepScreenOn = uiState.keepScreenOn,
+                volumeKeys = uiState.volumeKeysPaging,
+                onModeChange = onReaderModeChange,
+                onBackgroundChange = onBackgroundChange,
+                onLockRotationChange = onLockRotationChange,
+                onKeepScreenOnChange = onKeepScreenOnChange,
+                onVolumeKeysChange = onVolumeKeysChange,
+                onDismiss = onDismissSettings,
             )
         }
     }
@@ -314,6 +496,13 @@ private fun ReaderScreenPreview() {
             onPageRetry = {},
             onSavePosition = {},
             onRestoreHandled = {},
+            onOpenSettings = {},
+            onDismissSettings = {},
+            onReaderModeChange = {},
+            onBackgroundChange = {},
+            onLockRotationChange = {},
+            onKeepScreenOnChange = {},
+            onVolumeKeysChange = {},
         )
     }
 }
@@ -342,6 +531,13 @@ private fun ReaderScreenEmptyPreview() {
             onPageRetry = {},
             onSavePosition = {},
             onRestoreHandled = {},
+            onOpenSettings = {},
+            onDismissSettings = {},
+            onReaderModeChange = {},
+            onBackgroundChange = {},
+            onLockRotationChange = {},
+            onKeepScreenOnChange = {},
+            onVolumeKeysChange = {},
         )
     }
 }
@@ -370,6 +566,13 @@ private fun ReaderScreenLoadingPreview() {
             onPageRetry = {},
             onSavePosition = {},
             onRestoreHandled = {},
+            onOpenSettings = {},
+            onDismissSettings = {},
+            onReaderModeChange = {},
+            onBackgroundChange = {},
+            onLockRotationChange = {},
+            onKeepScreenOnChange = {},
+            onVolumeKeysChange = {},
         )
     }
 }
@@ -398,6 +601,13 @@ private fun ReaderScreenErrorPreview() {
             onPageRetry = {},
             onSavePosition = {},
             onRestoreHandled = {},
+            onOpenSettings = {},
+            onDismissSettings = {},
+            onReaderModeChange = {},
+            onBackgroundChange = {},
+            onLockRotationChange = {},
+            onKeepScreenOnChange = {},
+            onVolumeKeysChange = {},
         )
     }
 }

@@ -77,6 +77,7 @@ class ReaderViewModel @Inject constructor(
     init {
         loadChapter()
         observeBrightness()
+        observeSettings()
         observeReadChapters()
     }
 
@@ -290,5 +291,74 @@ class ReaderViewModel @Inject constructor(
     fun onBrightnessChangeFinished() {
         val value = _uiState.value.brightness ?: return
         viewModelScope.launch { readerPreferences.setBrightness(value) }
+    }
+
+    // ---- Settings Reader (Datastore) ----
+
+    private fun observeSettings() {
+        viewModelScope.launch {
+            readerPreferences.readerMode.collect { name ->
+                val mode = ReaderMode.entries.firstOrNull { it.name == name } ?: ReaderMode.VERTICAL
+                _uiState.update { it.copy(readerMode = mode) }
+            }
+        }
+        viewModelScope.launch {
+            readerPreferences.background.collect { name ->
+                val bg = ReaderBackground.entries.firstOrNull { it.name == name }
+                    ?: ReaderBackground.BLACK
+                _uiState.update { it.copy(background = bg) }
+            }
+        }
+        viewModelScope.launch {
+            readerPreferences.lockRotation.collect { v ->
+                _uiState.update {
+                    it.copy(lockRotation = v)
+                }
+            }
+        }
+        viewModelScope.launch {
+            readerPreferences.keepScreenOn.collect { v ->
+                _uiState.update {
+                    it.copy(keepScreenOn = v)
+                }
+            }
+        }
+        viewModelScope.launch {
+            readerPreferences.volumeKeysPaging.collect { v ->
+                _uiState.update {
+                    it.copy(volumeKeysPaging = v)
+                }
+            }
+        }
+    }
+
+    fun onOpenSettings() =
+        _uiState.update { it.copy(isSettingsVisible = true, panel = ReaderPanel.None) }
+
+    fun onDismissSettings() = _uiState.update { it.copy(isSettingsVisible = false) }
+
+    fun onReaderModeChange(mode: ReaderMode) {
+        _uiState.update { it.copy(readerMode = mode) }
+        viewModelScope.launch { readerPreferences.setReaderMode(mode.name) }
+    }
+
+    fun onBackgroundChange(bg: ReaderBackground) {
+        _uiState.update { it.copy(background = bg) }
+        viewModelScope.launch { readerPreferences.setBackground(bg.name) }
+    }
+
+    fun onLockRotationChange(value: Boolean) {
+        _uiState.update { it.copy(lockRotation = value) }
+        viewModelScope.launch { readerPreferences.setLockRotation(value) }
+    }
+
+    fun onKeepScreenOnChange(value: Boolean) {
+        _uiState.update { it.copy(keepScreenOn = value) }
+        viewModelScope.launch { readerPreferences.setKeepScreenOn(value) }
+    }
+
+    fun onVolumeKeysChange(value: Boolean) {
+        _uiState.update { it.copy(volumeKeysPaging = value) }
+        viewModelScope.launch { readerPreferences.setVolumeKeysPaging(value) }
     }
 }

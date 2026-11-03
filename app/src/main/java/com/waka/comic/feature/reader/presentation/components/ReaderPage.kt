@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -44,7 +45,12 @@ private val PlaceholderMinHeight = 320.dp
  * [onRetry] được gọi khi bấm Thử lại, để chương lấy lại at-home nếu URL đã hết hạn (D4).
  */
 @Composable
-fun ReaderPage(url: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun ReaderPage(
+    url: String,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    fitScreen: Boolean = false,
+) {
     val context = LocalContext.current
     val widthPx =
         with(LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.roundToPx() }
@@ -61,13 +67,13 @@ fun ReaderPage(url: String, onRetry: () -> Unit, modifier: Modifier = Modifier) 
     SubcomposeAsyncImage(
         model = request,
         contentDescription = null,
-        contentScale = ContentScale.FillWidth,
-        modifier = modifier.fillMaxWidth(),
+        contentScale = if (fitScreen) ContentScale.Fit else ContentScale.FillWidth,
+        modifier = if (fitScreen) modifier.fillMaxSize() else modifier.fillMaxWidth(),
         loading = {
             Box(
-                Modifier
+                (if (fitScreen) Modifier.fillMaxSize() else Modifier
                     .fillMaxWidth()
-                    .heightIn(min = PlaceholderMinHeight)
+                    .heightIn(min = PlaceholderMinHeight))
                     .background(WakaHomePanel),
                 contentAlignment = Alignment.Center,
             ) {
@@ -80,10 +86,9 @@ fun ReaderPage(url: String, onRetry: () -> Unit, modifier: Modifier = Modifier) 
         },
         error = {
             Column(
-                Modifier
+                (if (fitScreen) Modifier.fillMaxSize() else Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 200.dp)
-                    .background(WakaHomePanel),
+                    .heightIn(min = 200.dp)).background(WakaHomePanel),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {

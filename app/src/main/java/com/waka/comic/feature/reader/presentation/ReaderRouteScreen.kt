@@ -39,6 +39,13 @@ fun ReaderRouteScreen(
         onPageRetry = viewModel::onPageRetry,
         onSavePosition = viewModel::saveReadingPosition,
         onRestoreHandled = viewModel::onRestoreHandled,
+        onOpenSettings = viewModel::onOpenSettings,
+        onDismissSettings = viewModel::onDismissSettings,
+        onReaderModeChange = viewModel::onReaderModeChange,
+        onBackgroundChange = viewModel::onBackgroundChange,
+        onLockRotationChange = viewModel::onLockRotationChange,
+        onKeepScreenOnChange = viewModel::onKeepScreenOnChange,
+        onVolumeKeysChange = viewModel::onVolumeKeysChange,
         modifier = modifier,
     )
 }

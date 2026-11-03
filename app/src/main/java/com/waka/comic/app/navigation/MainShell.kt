@@ -112,7 +112,13 @@ fun MainShell(
         NavHost(
             navController = tabNavController,
             startDestination = HomeGraph,
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            enterTransition = NavTransitions.tabEnter,
+            exitTransition = NavTransitions.tabExit,
+            popEnterTransition = NavTransitions.tabEnter,
+            popExitTransition = NavTransitions.tabExit,
+            modifier = Modifier
+                .padding(padding)
+                .consumeWindowInsets(padding),
         ) {
             navigation<HomeGraph>(startDestination = HomeTab) {
                 composable<HomeTab> {

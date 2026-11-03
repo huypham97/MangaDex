@@ -66,3 +66,10 @@ val WakaDetailButtonEnd = Color(0xFFFF9A1F)
 
 /** Chữ tối trên nút gradient cam. */
 val WakaDetailButtonText = Color(0xFF1C1C1E)
+
+/*
+ * Nền Reader (Phase 8.3): Đen / Xám / Trắng. Đen trùng nền Trang chủ.
+ */
+val WakaReaderBgBlack = Color(0xFF000000)
+val WakaReaderBgGray = Color(0xFF3A3A3C)
+val WakaReaderBgWhite = Color(0xFFFFFFFF)
