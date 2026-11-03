@@ -146,7 +146,6 @@ fun ReaderScreen(
         }
     }
     val goTo: suspend (Int) -> Unit = { index ->
-        delay(500)
         if (isPager) pagerState.scrollToPage(index.coerceIn(0, totalPages))
         else listState.scrollToItem(index.coerceIn(0, lastIndex))
     }
@@ -154,14 +153,16 @@ fun ReaderScreen(
 
     // D2: đổi Dọc ⇄ Ngang thì giữ nguyên trang đang đọc. Nguồn là state của chế độ VỪA RỜI (chưa bị cuộn).
     var previousPager by remember { mutableStateOf(isPager) }
-    LaunchedEffect(isPager) {
+    LaunchedEffect(isPager, uiState.positionReady) {
         if (isPager != previousPager) {
-            if (isPager) {
-                pagerState.scrollToPage(listState.firstVisibleItemIndex.coerceIn(0, lastIndex))
-            } else {
-                listState.scrollToItem(pagerState.currentPage.coerceIn(0, lastIndex))
+            if (uiState.positionReady) {
+                if (isPager) {
+                    pagerState.scrollToPage(listState.firstVisibleItemIndex.coerceIn(0, lastIndex))
+                } else {
+                    listState.scrollToItem(pagerState.currentPage.coerceIn(0, lastIndex))
+                }
+                zoom.reset()
             }
-            zoom.reset()
             previousPager = isPager
         }
     }
